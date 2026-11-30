@@ -7,8 +7,8 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 1180; height: 760
-    minimumWidth: 960; minimumHeight: 640
+    width: Math.min(1180, Screen.desktopAvailableWidth - 24); height: Math.min(760, Screen.desktopAvailableHeight - 90)
+    minimumWidth: 860; minimumHeight: 560
     visible: true
     visibility: autostarted ? Window.Maximized : Window.AutomaticVisibility
     title: "Install Material OS"

@@ -116,3 +116,25 @@ qml6-module-qt-labs-folderlistmodel
 udisks2
 kde-cli-tools
 xdg-user-dirs
+
+# --- hardware support that packages only "recommend" (recommends are off, so name it here).
+# wpasupplicant is what actually joins Wi-Fi networks: without it no Wi-Fi driver is usable.
+wpasupplicant
+iw
+rfkill
+firmware-mediatek
+firmware-brcm80211
+firmware-libertas
+firmware-ath9k-htc
+bluez-firmware
+firmware-sof-signed
+alsa-ucm-conf
+libspa-0.2-bluetooth
+mesa-va-drivers
+usb-modeswitch
+exfatprogs
+eject
+kio-extras
+
+# --- default shell for people (root and system scripts stay on bash)
+fish

@@ -115,11 +115,23 @@ class Backend(QObject):
 
     @Slot(str, result=str)
     def mount(self, device):
-        r = subprocess.run(["udisksctl", "mount", "-b", device], text=True, capture_output=True, timeout=30)
-        # "Mounted /dev/sdb1 at /media/user/LABEL"
-        if r.returncode == 0 and " at " in r.stdout:
-            return r.stdout.strip().split(" at ", 1)[1].rstrip(".")
-        self.opDone.emit("mount", False, (r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout) else "Couldn't open the drive")
+        # A Windows drive that wasn't shut down or ejected cleanly can't be written safely: open it read-only.
+        msg = ""
+        for extra in ([], ["-o", "ro"]):
+            try:
+                r = subprocess.run(["udisksctl", "mount", "-b", device, *extra], text=True, capture_output=True, timeout=60)
+            except (OSError, subprocess.SubprocessError):
+                self.opDone.emit("mount", False, "The drive isn't responding. Unplug it and try again")
+                return ""
+            # "Mounted /dev/sdb1 at /media/user/LABEL"
+            if r.returncode == 0 and " at " in r.stdout:
+                if extra:
+                    self.opDone.emit("mount", True, "Opened read-only: it wasn't ejected safely, or it has errors")
+                return r.stdout.strip().split(" at ", 1)[1].removesuffix(".")
+            msg = msg or (r.stderr or r.stdout).strip()
+            if "NotAuthorized" in msg:
+                break
+        self.opDone.emit("mount", False, msg.splitlines()[-1][-160:] if msg else "Couldn't open the drive")
         return ""
 
     @Slot(str)

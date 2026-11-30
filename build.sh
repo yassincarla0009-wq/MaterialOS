@@ -46,6 +46,12 @@ INC="$WORK/config/includes.chroot"
 python3 "$SRC/tools/make-wallpaper.py" "$INC/usr/share/sddm/themes/material/background.png"
 python3 "$SRC/tools/make-wallpapers.py" "$INC/usr/share/wallpapers"
 
+echo "==> checking that every Python program and shell script parses (fails the build)"
+find "$INC/usr/lib" -name '*.py' -print0 | xargs -0 -n1 python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])'
+for f in "$INC"/usr/bin/* "$INC/usr/lib/material-os/magisk-helper" "$WORK"/config/hooks/normal/*; do
+  [ -f "$f" ] && bash -n "$f"
+done
+
 echo "==> checking the login screen loads (fails the build on QML errors)"
 if python3 -c 'import PySide6' 2>/dev/null; then
   mkdir -p "$SRC/logs"

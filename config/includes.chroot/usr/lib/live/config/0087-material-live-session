@@ -16,6 +16,9 @@ done
 id "${LIVE_USERNAME}" >/dev/null 2>&1 || exit 0
 echo -n " material-live-session"
 
+# fish is the default shell for people; root and system scripts stay on bash
+[ -x /usr/bin/fish ] && usermod -s /usr/bin/fish "${LIVE_USERNAME}"
+
 # no password at all on the live USB (sudo is already passwordless via live-config)
 passwd -d "${LIVE_USERNAME}" >/dev/null
 

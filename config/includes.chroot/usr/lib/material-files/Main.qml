@@ -8,8 +8,8 @@ import "../material-settings/components"
 
 QQC2.ApplicationWindow {
     id: app
-    width: 1240; height: 800
-    minimumWidth: 760; minimumHeight: 520
+    width: Math.min(1240, Screen.desktopAvailableWidth - 24); height: Math.min(800, Screen.desktopAvailableHeight - 90)
+    minimumWidth: 760; minimumHeight: 460
     visible: true
     color: md.surface
     font.family: "Roboto"
@@ -47,6 +47,13 @@ QQC2.ApplicationWindow {
     function goForward() { if (forward.length) { back = back.concat([folder]); const p = forward[0]; forward = forward.slice(1); go(p, false) } }
     function goUp() { if (folder !== "/") go(folder.substring(0, folder.lastIndexOf("/")) || "/") }
 
+    // only when something changed: rebuilding the list would swallow a click in progress
+    property string drivesJson: ""
+    function refreshDrives() {
+        const j = backend.drives()
+        if (j !== drivesJson) { drivesJson = j; drives = JSON.parse(j) }
+    }
+
     function clearSelection() { selected = ({}); selectedCount = 0; anchorIndex = -1 }
     function isSelected(p) { return selected[p] === true }
     function select(p, on) { const s = Object.assign({}, selected); if (on) s[p] = true; else delete s[p]; selected = s; selectedCount = Object.keys(s).length }
@@ -80,15 +87,15 @@ QQC2.ApplicationWindow {
 
     Component.onCompleted: {
         places = JSON.parse(backend.places())
-        drives = JSON.parse(backend.drives())
+        refreshDrives()
         changedAt = Date.now()
     }
     Connections {
         target: backend
         function onOpDone(op, ok, message) { if (message) app.toast(message) }
-        function onDrivesChanged() { app.drives = JSON.parse(backend.drives()) }
+        function onDrivesChanged() { app.refreshDrives() }
     }
-    Timer { interval: 4000; running: true; repeat: true; onTriggered: app.drives = JSON.parse(backend.drives()) }
+    Timer { interval: 4000; running: true; repeat: true; onTriggered: app.refreshDrives() }
 
     FolderListModel {
         id: fm
@@ -144,6 +151,19 @@ QQC2.ApplicationWindow {
                 enabled: !app.inTrash
                 onClicked: newFolderDialog.ask()
             }
+            // places and drives scroll, so drives stay reachable on small screens
+            Flickable {
+                id: railFlick
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: rail.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+            ColumnLayout {
+            id: rail
+            width: railFlick.width
+            spacing: 4
             Repeater {
                 model: app.places
                 delegate: MItem {
@@ -153,7 +173,7 @@ QQC2.ApplicationWindow {
                     clickable: true
                     selected: app.folder === modelData.path
                     radius: 28
-                    implicitHeight: 52
+                    implicitHeight: app.height < 740 ? 44 : 52
                     iconFill: selected ? md.primaryContainer : "transparent"
                     iconInk: selected ? md.primaryContainerText : md.textVariant
                     onClicked: app.go(modelData.path)
@@ -174,7 +194,7 @@ QQC2.ApplicationWindow {
                     onClicked: {
                         const mp = modelData.mounted || backend.mount(modelData.device)
                         if (mp) app.go(mp)
-                        app.drives = JSON.parse(backend.drives())
+                        app.refreshDrives()
                     }
                     Rectangle {
                         visible: modelData.removable && modelData.mounted !== ""
@@ -190,7 +210,8 @@ QQC2.ApplicationWindow {
                     }
                 }
             }
-            Item { Layout.fillHeight: true }
+            }
+            }
             // free space on the current drive
             ColumnLayout {
                 id: freeBox

@@ -26,9 +26,9 @@ EXCLUDE = (
     "usr/share/material-os/update-signing-key.asc",
 )
 # Packages newer releases need; installed only if missing.
-PACKAGES = ["python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs"]
+PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs"]
 
-TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", "")
+TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", ".fish", "")
 
 
 def executable(rel):

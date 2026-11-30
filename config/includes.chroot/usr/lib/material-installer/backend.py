@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 MiB = 1024 * 1024
@@ -458,6 +459,111 @@ def do_manual(disk, fw, plan):
     return layout
 
 
+# ---------------------------------------------------------------- checks before anything is changed
+EFI_MARKER = "material-os"      # EFI/debian/material-os: that folder was written by this installer
+
+
+def look_at_esp(dev):
+    """Mount an existing EFI partition read-only; return the boot folders in it and whether
+    EFI/debian is ours."""
+    d = tempfile.mkdtemp(prefix="mos-esp-")
+    run(["mount", "-o", "ro", dev, d], quiet=True)
+    try:
+        efi = next((os.path.join(d, n) for n in os.listdir(d) if n.lower() == "efi"), None)
+        folders = [n.lower() for n in os.listdir(efi)] if efi else []
+        ours = bool(efi) and any(n.lower() == "debian" and os.path.exists(os.path.join(efi, n, EFI_MARKER))
+                                 for n in os.listdir(efi))
+        return folders, ours
+    finally:
+        run(["umount", d], check=False, quiet=True)
+        os.rmdir(d)
+
+
+def preflight(plan, fw, disk):
+    """Refuse a bad plan while the disk is still untouched."""
+    mode = plan.get("mode")
+    user = plan.get("user") or {}
+    if not valid_user(user.get("username")):
+        raise Fail("that username isn't allowed")
+    if not user.get("password") or "\n" in user["password"]:
+        raise Fail("a password is required")
+    if ":" in (user.get("fullName") or "") or "\n" in (user.get("fullName") or ""):
+        raise Fail("your name can't contain ':'")
+    squashfs()
+    need = ["sfdisk", "blockdev", "partx", "wipefs", "lsblk", "blkid", "mkfs.ext4", "unsquashfs"]
+    need += ["mkfs.vfat"] if fw == "uefi" else []
+    need += ["efibootmgr"] if fw == "uefi" and not os.environ.get("MOS_NO_EFIVARS") else []
+    missing = [t for t in need if not shutil.which(t)]
+    if missing:
+        raise Fail("missing tools: " + ", ".join(missing))
+
+    t = table(disk)
+    parts = {p["node"]: p for p in (t or {}).get("partitions", [])}
+    info = fs_info()
+    reused_esp = None
+    if mode == "erase":
+        pass
+    elif mode == "alongside":
+        sh = plan.get("shrink")
+        if sh and sh["partition"] not in parts:
+            raise Fail("the partition to shrink isn't on this disk")
+        reused_esp = esp_on(disk) if fw == "uefi" else None
+    elif mode == "manual":
+        m = plan.get("manual") or {}
+        creates, uses, deletes = m.get("creates", []), m.get("uses", []), m.get("deletes", [])
+        for n in [u["dev"] for u in uses] + list(deletes):
+            if n not in parts:
+                raise Fail(f"{n} isn't a partition on {disk}")
+        if m.get("newTable") and (uses or deletes):
+            raise Fail("a new partition table can't keep existing partitions")
+        if set(deletes) & {u["dev"] for u in uses} or len({u["dev"] for u in uses}) != len(uses):
+            raise Fail("a partition is used twice, or both used and deleted")
+        mounts = [{"root": "/", "home": "/home", "esp": "/boot/efi", "swap": "swap", "biosboot": "biosboot"}[c["kind"]]
+                  for c in creates] + [u["mount"] for u in uses]
+        if any(x not in ("/", "/home", "/boot/efi", "swap", "biosboot") for x in mounts):
+            raise Fail("unknown mount point")
+        for x in ("/", "/home", "/boot/efi"):
+            if mounts.count(x) > 1:
+                raise Fail(f"{x} is set on more than one partition")
+        if "/" not in mounts:
+            raise Fail("choose a partition for Material OS (/)")
+        if fw == "uefi" and "/boot/efi" not in mounts:
+            raise Fail("on UEFI you need an EFI partition (/boot/efi)")
+        ss = sector_size(disk)
+        root_size = next((int(c["size"]) for c in creates if c["kind"] == "root"), None)
+        if root_size is None:
+            root_size = parts[next(u["dev"] for u in uses if u["mount"] == "/")]["size"] * ss
+        if root_size < MIN_ROOT_MANUAL:
+            raise Fail(f"the Material OS partition needs at least {MIN_ROOT_MANUAL // GiB} GB")
+        label = ("gpt" if fw == "uefi" else "dos") if m.get("newTable") else (t or {}).get("label")
+        if fw == "bios" and label == "gpt" and "biosboot" not in mounts and not any(
+                str(p.get("type", "")).lower() == BIOSBOOT_GPT for n, p in parts.items() if n not in deletes):
+            raise Fail("legacy BIOS on a GPT disk needs a 1 MB BIOS boot partition")
+        for u in uses:
+            fstype = info.get(u["dev"], {}).get("fstype")
+            if u["mount"] == "/boot/efi" and not u.get("format"):
+                if fstype != "vfat":
+                    raise Fail(f"{u['dev']} isn't an EFI (FAT) partition")
+                reused_esp = u["dev"]
+            if u["mount"] == "/boot/efi" and u.get("format") and fstype == "vfat":
+                folders, _ = look_at_esp(u["dev"])
+                if set(folders) - {"boot", "debian"}:
+                    raise Fail("that EFI partition holds another system's boot files (" + ", ".join(folders)
+                               + "). Keep it: turn Format off.")
+            if u["mount"] == "/home" and not u.get("format") and fstype != "ext4":
+                raise Fail("a kept /home has to be ext4")
+            if str(parts[u["dev"]].get("type", "")).lower() in ("5", "f", "85"):
+                raise Fail("an extended partition can't be used directly")
+    else:
+        raise Fail(f"unknown install type {mode}")
+
+    if reused_esp:
+        folders, ours = look_at_esp(reused_esp)
+        if "debian" in folders and not ours:
+            raise Fail("another Debian system already boots from this EFI partition, and installing would replace "
+                       "its boot files. Nothing was changed.")
+
+
 # ---------------------------------------------------------------- install
 def uuid(dev):
     return out(["blkid", "-s", "UUID", "-o", "value", dev])
@@ -592,7 +698,7 @@ def configure(plan, layout, fw):
             os.remove(TARGET + path)
     shutil.rmtree(TARGET + "/usr/lib/material-installer", ignore_errors=True)
     live_pkgs = [p for p in ("live-boot", "live-boot-initramfs-tools", "live-config", "live-config-systemd",
-                             "live-tools", "squashfs-tools")     # Qt for Python stays: Material Settings uses it if installed(p)]
+                             "live-tools", "squashfs-tools") if installed(p)]   # Qt for Python stays: Material Settings uses it
     if live_pkgs:
         chroot(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "purge", "-y", "-q", *live_pkgs], check=False)
         chroot(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "autoremove", "--purge", "-y", "-q"], check=False)
@@ -608,7 +714,8 @@ def configure(plan, layout, fw):
     groups_present = {l.split(":")[0] for l in open(TARGET + "/etc/group")}
     groups = [g for g in ("sudo", "audio", "video", "plugdev", "netdev", "bluetooth", "lpadmin", "render", "input")
               if g in groups_present]
-    chroot(["useradd", "-m", "-s", "/bin/bash", "-c", user.get("fullName", ""),
+    shell = "/usr/bin/fish" if os.path.exists(TARGET + "/usr/bin/fish") else "/bin/bash"
+    chroot(["useradd", "-m", "-s", shell, "-c", user.get("fullName", ""),
             "-G", ",".join(groups), user["username"]])
     chroot(["chpasswd"], input=f"{user['username']}:{user['password']}\n")
     chroot(["passwd", "-l", "root"], check=False)
@@ -645,6 +752,14 @@ exit 0
 
 def bootloader(fw, disk, layout, plan):
     step("Installing the boot menu", 88)
+    backup = TARGET + "/var/backups/material-os-install"
+    os.makedirs(backup, exist_ok=True)
+    if fw == "uefi":
+        if os.path.isdir(TARGET + "/boot/efi/EFI"):
+            shutil.copytree(TARGET + "/boot/efi/EFI", backup + "/EFI", dirs_exist_ok=True)
+    else:
+        with open(disk, "rb") as d, open(backup + "/first-megabyte.img", "wb") as f:
+            f.write(d.read(MiB))
     others = [s for s in os_prober() if parent_disk(s["device"])]
     theme_src = next((p for p in (os.environ.get("MOS_GRUB_THEME", ""), "/run/live/medium/boot/grub/live-theme")
                       if p and os.path.isdir(p)), None)
@@ -664,6 +779,8 @@ def bootloader(fw, disk, layout, plan):
         args = ["grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
                 "--bootloader-id=debian", "--uefi-secure-boot", "--no-nvram"]
         chroot(args)
+        write("/boot/efi/EFI/debian/" + EFI_MARKER, "written by the Material OS installer\n")
+        chroot(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
         if plan["mode"] == "erase":
             chroot(args + ["--removable"])   # fallback path for picky firmware
         esp = next(x["dev"] for x in layout if x["mount"] == "/boot/efi")
@@ -677,7 +794,7 @@ def bootloader(fw, disk, layout, plan):
                  "-L", "Material OS", "-l", f"\\EFI\\debian\\{efi_file}"])
     else:
         chroot(["grub-install", "--target=i386-pc", disk])
-    chroot(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+        chroot(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
 
 
 def unmount_all():
@@ -695,8 +812,10 @@ def install(plan):
         raise Fail(f"{disk} isn't there anymore")
     if disk == live_disk():
         raise Fail("that's the USB stick Material OS is running from")
-    step("Preparing the disk", 2)
+    step("Checking everything first", 1)
     unmount_all()
+    preflight(plan, fw, disk)
+    step("Preparing the disk", 2)
     mode = plan["mode"]
     if mode == "erase":
         layout = do_erase(disk, fw)

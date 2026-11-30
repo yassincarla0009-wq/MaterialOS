@@ -7,9 +7,9 @@ import "components"
 
 QQC2.ApplicationWindow {
     id: app
-    width: 1180; height: 780
+    width: Math.min(1180, Screen.desktopAvailableWidth - 24); height: Math.min(780, Screen.desktopAvailableHeight - 90)
     minimumWidth: standalone ? 560 : 900
-    minimumHeight: 600
+    minimumHeight: 460
     visible: true
     title: standalone && startPage === "magisk" ? "Magisk Installer" : "Settings"
     color: md.surface
