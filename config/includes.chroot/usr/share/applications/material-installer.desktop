@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Material OS
+Comment=Install Material OS on this computer
+Exec=material-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;

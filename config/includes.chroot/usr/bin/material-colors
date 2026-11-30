@@ -1,0 +1,3 @@
+#!/bin/sh
+# Material You colors from the wallpaper (see /usr/lib/material-os/material-colors.py --help)
+exec /usr/bin/python3 /usr/lib/material-os/material-colors.py "$@"

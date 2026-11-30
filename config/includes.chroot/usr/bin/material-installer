@@ -1,0 +1,3 @@
+#!/bin/sh
+# Material OS installer (live USB). The disk work runs as root through sudo inside the app.
+exec /usr/bin/python3 /usr/lib/material-installer/main.py "$@"

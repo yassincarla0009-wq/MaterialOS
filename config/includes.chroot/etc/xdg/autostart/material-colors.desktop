@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Material You colors
+Comment=Picks the system colors from the wallpaper
+Exec=material-colors --apply --if-changed
+NoDisplay=true
+X-KDE-autostart-phase=1

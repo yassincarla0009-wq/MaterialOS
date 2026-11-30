@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Material OS project" } ],
+        "Category": "Windows and Tasks",
+        "Description": "Material You taskbar: pinned and open apps on tonal circles",
+        "Icon": "preferences-system-windows",
+        "Id": "org.materialos.taskbar",
+        "License": "GPL-3.0",
+        "Name": "Material Taskbar",
+        "Version": "1.0",
+        "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [ "org.kde.plasma.multitasking" ]
+}

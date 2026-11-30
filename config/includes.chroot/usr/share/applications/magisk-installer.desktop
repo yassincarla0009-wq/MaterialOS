@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Magisk Installer
+Comment=Root for Android apps (Magisk in Waydroid)
+Exec=material-settings --standalone magisk
+Icon=security-medium
+Terminal=false
+Categories=System;
+Keywords=magisk;root;android;waydroid;kernelsu;
+StartupNotify=true

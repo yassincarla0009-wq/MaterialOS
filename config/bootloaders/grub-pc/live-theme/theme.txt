@@ -1,0 +1,60 @@
+# Material OS — Material You (Material 3, dark) GRUB theme for the live USB
+desktop-image: "background.png"
+desktop-color: "#141218"
+title-text: ""
+message-font: "Roboto Regular 20"
+message-color: "#E6E0E9"
+terminal-font: "Roboto Regular 20"
+terminal-box: "menu_*.png"
+
++ boot_menu {
+    left = 50%-380
+    top = 34%
+    width = 760
+    height = 268
+    menu_pixmap_style = "menu_*.png"
+    item_font = "Roboto Regular 24"
+    item_color = "#CAC4D0"
+    selected_item_font = "Roboto Medium 24"
+    selected_item_color = "#EADDFF"
+    selected_item_pixmap_style = "select_*.png"
+    item_height = 44
+    item_padding = 28
+    item_spacing = 36
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    scrollbar = false
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 50%-280
+    top = 100%-150
+    width = 560
+    height = 12
+    bar_style = "bar_*.png"
+    highlight_style = "barfill_*.png"
+    show_text = false
+}
+
++ label {
+    id = "__timeout__"
+    left = 0
+    top = 100%-120
+    width = 100%
+    align = "center"
+    color = "#CAC4D0"
+    font = "Roboto Regular 20"
+    text = "Starting in %d seconds"
+}
+
++ label {
+    left = 0
+    top = 100%-70
+    width = 100%
+    align = "center"
+    color = "#938F99"
+    font = "Roboto Regular 18"
+    text = "Arrow keys to choose   ·   Enter to start   ·   E to edit"
+}

@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "org.materialos.desktop",
+        "Name": "Material OS",
+        "Description": "Material You desktop: floating shelf, app drawer and Control Centre",
+        "Authors": [
+            {
+                "Name": "Material OS project"
+            }
+        ],
+        "Category": "",
+        "License": "GPL-3.0",
+        "Version": "1.0",
+        "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+    }
+}

@@ -1,0 +1,164 @@
+#!/bin/bash
+# Material OS — installs or removes official Magisk inside Android (Waydroid). Runs as root (pkexec).
+#
+# How: Waydroid boots Android with /var/lib/waydroid/overlay laid over its system. We put the
+# official Magisk binaries there plus an init script that starts Magisk at boot the same way
+# Magisk's own emulator "live setup" does (scripts/avd_setup.sh in topjohnwu/Magisk):
+# binaries in a tmpfs, --post-fs-data, --service, --boot-complete. The Magisk app is installed
+# into Android on first boot. Magisk (GPL-3.0, topjohnwu) is downloaded from its official GitHub
+# release when you ask for it — Material OS doesn't ship it.
+set -euo pipefail
+ACTION="${1:-}"
+case "$ACTION" in install|remove) ;; *) echo "usage: magisk-helper install|remove"; exit 2 ;; esac
+
+WD=/var/lib/waydroid
+OVL="$WD/overlay"
+DIR="$OVL/system/etc/init/magisk"
+RC="$OVL/system/etc/init/material-magisk.rc"
+[ -e "$WD/waydroid.cfg" ] || { echo "Android isn't set up yet — set it up first."; exit 1; }
+
+stop_android() {
+  echo "• Stopping Android"
+  for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
+    sudo -u "$u" XDG_RUNTIME_DIR="/run/user/$(id -u "$u")" waydroid session stop >/dev/null 2>&1 || true
+  done
+  systemctl stop waydroid-container.service 2>/dev/null || true
+}
+start_android() { systemctl start waydroid-container.service 2>/dev/null || true; }
+
+if [ "$ACTION" = remove ]; then
+  stop_android
+  echo "• Removing Magisk from Android"
+  rm -rf "$DIR" "$RC" "$OVL/debug_ramdisk"
+  # Magisk's own data (modules, root grants) in each user's Android data
+  for d in /home/*/.local/share/waydroid/data/adb "$WD"/data/adb; do
+    [ -d "$d" ] && rm -rf "$d/magisk" "$d/magisk.db" "$d/modules" "$d/post-fs-data.d" "$d/service.d"
+  done
+  start_android
+  echo "• Done. You can uninstall the Magisk app inside Android too."
+  exit 0
+fi
+
+# ---------------------------------------------------------------- install
+ARCH=$(uname -m)
+case "$ARCH" in
+  x86_64)  ABI=x86_64;    ABI32=x86 ;;
+  aarch64) ABI=arm64-v8a; ABI32=armeabi-v7a ;;
+  *) echo "This processor ($ARCH) isn't supported by Magisk on Waydroid."; exit 1 ;;
+esac
+
+echo "• Finding the latest official Magisk release (github.com/topjohnwu/Magisk)"
+URL=$(curl -fsSL -m 30 https://api.github.com/repos/topjohnwu/Magisk/releases/latest \
+      | python3 -c 'import json,sys; r=json.load(sys.stdin); print(next(a["browser_download_url"] for a in r["assets"] if a["name"].startswith("Magisk-") and a["name"].endswith(".apk")))')
+VER=$(basename "$URL" .apk)
+echo "  $VER"
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+echo "• Downloading $VER"
+curl -fsSL -m 300 -o "$TMP/magisk.apk" "$URL"
+echo "  $(( $(stat -c %s "$TMP/magisk.apk") / 1048576 )) MB downloaded"
+python3 - "$TMP/magisk.apk" <<'EOF'
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])            # fails loudly if the download isn't a real APK
+assert z.testzip() is None, "damaged download"
+EOF
+
+echo "• Unpacking"
+mkdir -p "$TMP/x"
+python3 - "$TMP/magisk.apk" "$TMP/x" "$ABI" "$ABI32" <<'EOF'
+import os, sys, zipfile
+apk, out, abi, abi32 = sys.argv[1:]
+z = zipfile.ZipFile(apk)
+names = set(z.namelist())
+def take(member, dest):
+    if member in names:
+        with open(os.path.join(out, dest), "wb") as f:
+            f.write(z.read(member))
+        return True
+    return False
+for lib, dest in [("libmagisk.so", "magisk"), ("libmagisk64.so", "magisk"), ("libmagiskpolicy.so", "magiskpolicy"),
+                  ("libmagiskinit.so", "magiskinit"), ("libmagiskboot.so", "magiskboot"), ("libbusybox.so", "busybox")]:
+    take(f"lib/{abi}/{lib}", dest)
+take(f"lib/{abi32}/libmagisk.so", "magisk32") or take(f"lib/{abi32}/libmagisk32.so", "magisk32")
+for n in names:
+    if n.startswith("assets/") and n.endswith(".sh") and n.count("/") == 1:
+        take(n, os.path.basename(n))
+take("assets/stub.apk", "stub.apk")
+missing = [f for f in ("magisk", "magiskpolicy") if not os.path.exists(os.path.join(out, f))]
+if missing:
+    sys.exit("this Magisk build doesn't have " + ", ".join(missing) + " for " + abi)
+EOF
+cp "$TMP/magisk.apk" "$TMP/x/magisk.apk"
+
+stop_android
+echo "• Installing Magisk into Android"
+rm -rf "$DIR"
+mkdir -p "$DIR" "$OVL/debug_ramdisk"
+cp "$TMP"/x/* "$DIR/"
+chmod 755 "$DIR"/magisk* "$DIR"/busybox 2>/dev/null || true
+echo "$VER" > "$DIR/version"
+
+# the boot steps — Magisk's emulator live setup, run by Android's init
+cat > "$DIR/material-magisk.sh" <<'EOF'
+#!/system/bin/sh
+# Started by /system/etc/init/material-magisk.rc (Material OS). Mirrors Magisk's avd_setup.sh.
+SRC=/system/etc/init/magisk
+MAGISKTMP=/debug_ramdisk
+MAGISKBIN=/data/adb/magisk
+export MAGISKTMP
+case "$1" in
+post-fs-data)
+  mount -t tmpfs -o mode=0755 magisk $MAGISKTMP
+  for f in magisk magisk32 magiskpolicy; do
+    [ -f $SRC/$f ] && cp -af $SRC/$f $MAGISKTMP/$f && chmod 755 $MAGISKTMP/$f
+  done
+  ln -s ./magisk $MAGISKTMP/su
+  ln -s ./magisk $MAGISKTMP/resetprop
+  ln -s ./magiskpolicy $MAGISKTMP/supolicy
+  mkdir -p $MAGISKTMP/.magisk/device $MAGISKTMP/.magisk/worker
+  mount -t tmpfs -o mode=0755 magisk $MAGISKTMP/.magisk/worker
+  mount --make-private $MAGISKTMP/.magisk/worker
+  touch $MAGISKTMP/.magisk/config
+  mkdir -p $MAGISKBIN /data/adb/modules /data/adb/post-fs-data.d /data/adb/service.d
+  for f in $SRC/*.sh $SRC/magisk $SRC/magisk32 $SRC/magiskpolicy $SRC/magiskboot $SRC/magiskinit $SRC/busybox $SRC/stub.apk; do
+    [ -f "$f" ] && [ "$(basename $f)" != material-magisk.sh ] && cp -af "$f" $MAGISKBIN/
+  done
+  chmod 755 $MAGISKBIN/*
+  MAKEDEV=1 $MAGISKTMP/magisk --preinit-device
+  [ -d /sys/fs/selinux ] && $MAGISKTMP/magiskpolicy --live --magisk
+  $MAGISKTMP/magisk --post-fs-data
+  ;;
+service)
+  $MAGISKTMP/magisk --service
+  ;;
+boot-complete)
+  $MAGISKTMP/magisk --boot-complete
+  # the Magisk app, the first time
+  if ! pm path com.topjohnwu.magisk >/dev/null 2>&1; then
+    cp $SRC/magisk.apk /data/local/tmp/magisk.apk && chmod 644 /data/local/tmp/magisk.apk
+    pm install -r -g /data/local/tmp/magisk.apk && rm -f /data/local/tmp/magisk.apk
+  fi
+  ;;
+esac
+EOF
+chmod 755 "$DIR/material-magisk.sh"
+
+cat > "$RC" <<'EOF'
+# Material OS: start official Magisk on boot (see /system/etc/init/magisk/material-magisk.sh)
+on post-fs-data
+    exec - root root -- /system/bin/sh /system/etc/init/magisk/material-magisk.sh post-fs-data
+
+on nonencrypted
+    exec - root root -- /system/bin/sh /system/etc/init/magisk/material-magisk.sh service
+
+on property:vold.decrypt=trigger_restart_framework
+    exec - root root -- /system/bin/sh /system/etc/init/magisk/material-magisk.sh service
+
+on property:sys.boot_completed=1
+    exec_background - root root -- /system/bin/sh /system/etc/init/magisk/material-magisk.sh boot-complete
+EOF
+chmod 644 "$RC"
+
+start_android
+echo "• Done — $VER is installed. Open Android: the Magisk app appears after the first start."

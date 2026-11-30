@@ -1,0 +1,14 @@
+# build output and test screenshots/logs
+/out/
+/logs/
+__pycache__/
+*.pyc
+*.iso
+*.img
+# never commit private keys
+*.key
+*.pem
+*private*.asc
+secring*
+!config/archives/*.key.chroot
+!config/archives/*.key.binary

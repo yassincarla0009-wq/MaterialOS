@@ -1,0 +1,27 @@
+#!/bin/sh
+# Material OS live image configuration (Debian live-build).
+# Hybrid ISO: boots on x86-64 UEFI (GRUB EFI, Secure Boot shim) and legacy BIOS (GRUB PC).
+set -e
+
+lb config noauto \
+  --distribution trixie \
+  --architecture amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --mirror-bootstrap "http://deb.debian.org/debian/" \
+  --mirror-binary "http://deb.debian.org/debian/" \
+  --debootstrap-options "--include=ca-certificates" \
+  --security true \
+  --updates true \
+  --apt-recommends false \
+  --debian-installer none \
+  --bootloaders "grub-pc,grub-efi" \
+  --binary-image iso-hybrid \
+  --firmware-binary true \
+  --firmware-chroot true \
+  --linux-flavours amd64 \
+  --memtest none \
+  --iso-application "Material OS" \
+  --iso-publisher "Material OS project" \
+  --iso-volume "MaterialOS" \
+  --bootappend-live "boot=live components quiet splash hostname=material-os username=material user-fullname=Material locales=en_US.UTF-8" \
+  "${@}"

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Material Settings — the Material You settings app (see: material-settings --help in main.py)
+exec /usr/bin/python3 /usr/lib/material-settings/main.py "$@"

@@ -1,0 +1,81 @@
+#!/bin/bash
+# Material Android — sets up Android apps on Material OS with Waydroid.
+# Waydroid runs a real Android system in a container on the Linux kernel (not an emulator).
+#
+# Licensing / terms: Material OS does NOT ship Google apps, Magisk or ARM translation in its ISO.
+# Everything below is downloaded only if you choose it, from its official source, under its own terms.
+set -u
+
+say()  { printf '\n\033[1;35m●\033[0m \033[1m%s\033[0m\n' "$*"; }
+ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+note() { printf '  %s\n' "$*"; }
+ask()  { local a; read -r -p "  $1 [y/N] " a; [[ "$a" =~ ^[Yy] ]]; }
+
+if [ "${XDG_SESSION_TYPE:-}" != "wayland" ]; then
+  echo "Android apps need a Wayland session. Log out and pick 'Plasma (Wayland)' on the login screen."
+  exit 1
+fi
+
+say "Material Android setup"
+note "1) Android with Google Play (Play Store + Play Services)"
+note "2) Android without Google (no Google apps at all)"
+read -r -p "  Choose 1 or 2: " choice
+if [ "$choice" = "1" ]; then
+  echo
+  note "Google Play and Play Services are Google's software, provided under Google's terms:"
+  note "  https://play.google.com/about/play-terms/"
+  note "They are downloaded from the Waydroid project's servers, not shipped by Material OS."
+  ask "Do you accept Google's terms and want to continue?" || { echo "  Cancelled."; exit 0; }
+  IMAGE=GAPPS
+else
+  IMAGE=VANILLA
+fi
+
+say "Downloading Android ($IMAGE) — this is a few hundred MB"
+sudo waydroid init -s "$IMAGE" -f || { echo "  Download failed. Check your internet and try again."; exit 1; }
+sudo systemctl enable --now waydroid-container.service
+ok "Android system installed"
+
+say "Starting Android"
+(waydroid session start >/dev/null 2>&1 &)
+for _ in $(seq 1 60); do waydroid status 2>/dev/null | grep -q "RUNNING" && break; sleep 2; done
+ok "Android is running"
+
+if [ "$IMAGE" = "GAPPS" ]; then
+  say "Register this device with Google (needed for the Play Store)"
+  note "Google requires custom Android devices to be registered. Open Play Store once, then:"
+  sleep 20
+  ID=$(sudo waydroid shell -- sh -c "sqlite3 /data/data/com.google.android.gsf/databases/gservices.db \"select value from main where name='android_id';\"" 2>/dev/null | tr -dc '0-9')
+  if [ -n "$ID" ]; then
+    note "Your Android ID: $ID"
+    note "Paste it at Google's official page (sign in with your Google account):"
+  else
+    note "Couldn't read the Android ID yet — open Play Store once, then run this again."
+  fi
+  note "  https://www.google.com/android/uncertified/"
+  xdg-open "https://www.google.com/android/uncertified/" >/dev/null 2>&1 || true
+  note "After registering, wait a few minutes and restart Android: waydroid session stop"
+fi
+
+say "Optional extras (downloaded only if you say yes)"
+note "These use waydroid_script (GPL-3.0): https://github.com/casualsnek/waydroid_script"
+EXTRAS=()
+if ask "Install Magisk (root inside Android, GPL-3.0)?"; then EXTRAS+=(magisk); fi
+CPU=$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')
+if [ "$CPU" = "AuthenticAMD" ]; then TRANS=libndk; else TRANS=libhoudini; fi
+note "Most Android apps are built for phone (ARM) chips. ARM translation ($TRANS) lets them run on this PC."
+note "It is proprietary software from Google/Intel, downloaded from its original source under its own license."
+if ask "Install ARM app support ($TRANS)?"; then EXTRAS+=("$TRANS"); fi
+
+if [ ${#EXTRAS[@]} -gt 0 ]; then
+  dir=/opt/waydroid_script
+  sudo apt-get install -y -q git python3-venv lzip >/dev/null
+  [ -d "$dir" ] || sudo git clone --depth 1 https://github.com/casualsnek/waydroid_script "$dir"
+  sudo python3 -m venv "$dir/venv"
+  sudo "$dir/venv/bin/pip" install -q -r "$dir/requirements.txt"
+  sudo "$dir/venv/bin/python3" "$dir/main.py" install "${EXTRAS[@]}" && ok "installed: ${EXTRAS[*]}"
+  waydroid session stop >/dev/null 2>&1 || true
+fi
+
+say "All set!"
+note "Android apps appear in your app launcher. Double-click any .apk file to install it."

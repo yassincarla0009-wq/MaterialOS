@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Material OS project" } ],
+        "Category": "System Information",
+        "Description": "Material You quick settings: Wi-Fi, Bluetooth, sound, brightness, battery and power",
+        "Icon": "preferences-system",
+        "Id": "org.materialos.controlcentre",
+        "License": "GPL-3.0",
+        "Name": "Control Centre",
+        "Version": "1.0",
+        "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Material
+Description=Material OS login screen (Material You 3)
+Author=Material OS project
+License=GPL-3.0
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

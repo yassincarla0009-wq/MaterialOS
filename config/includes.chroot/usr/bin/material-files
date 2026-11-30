@@ -1,0 +1,3 @@
+#!/bin/sh
+# Material Files — the Material You file manager
+exec /usr/bin/python3 /usr/lib/material-files/main.py "$@"

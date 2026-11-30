@@ -1,0 +1,76 @@
+#!/bin/bash
+# Material Update — keeps Material OS up to date.
+#   1. Debian packages (apt)      2. Flatpak apps      3. signed Material OS updates (update.sh)
+#
+# Step 3 runs update.sh as root, so ALL of these must hold first:
+#   - its GPG signature is valid for the Material OS signing key
+#   - the signed file says it is a Material OS update ("# material-os-update: N" on line 2). The key
+#     also signs another project's updates; without this, one of those would be accepted here.
+#   - N is newer than what is installed (an old signed update can't be replayed)
+# Exit: 0 all good, 1 something failed, 2 an update was refused.
+set -u
+
+REPO="https://raw.githubusercontent.com/yassincarla0009-wq/MaterialOS/main"
+KEY=/usr/share/material-os/update-signing-key.asc
+FINGERPRINT=2273F31D5B379E07C1BECC915F0351138AFFD8A4
+SERIAL_FILE=/var/lib/material-os/update-serial
+
+if [ "$(id -u)" != 0 ]; then
+  exec pkexec "$0" "$@"
+fi
+
+step()   { printf '\n\033[1;35m●\033[0m \033[1m%s\033[0m\n' "$*"; }
+ok()     { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+warn()   { printf '  \033[33m!\033[0m %s\n' "$*"; failed=1; }
+refuse() { printf '  \033[31m✗ UPDATE REFUSED: %s\033[0m\n  Nothing from it was run.\n' "$*"; exit 2; }
+failed=0
+
+step "Updating system packages"
+if apt-get update && DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y; then
+  ok "system packages are up to date"
+else
+  warn "apt had a problem (check your internet connection)"
+fi
+
+step "Updating Flatpak apps"
+if flatpak update -y --noninteractive; then ok "Flatpak apps are up to date"; else warn "Flatpak update had a problem"; fi
+
+step "Checking for Material OS updates"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# prints the HTTP status; 000 means the server couldn't be reached
+fetch() { curl -sSL -m 120 -o "$tmp/$1" -w '%{http_code}' "$REPO/$1" 2>/dev/null; }
+code="$(fetch update.sh)"
+sig_code="$(fetch update.sh.sig)"
+if [ "$code" = 404 ] || [ "$sig_code" = 404 ]; then
+  ok "no signed Material OS update is published right now"
+  exit "$failed"
+elif [ "$code" != 200 ] || [ "$sig_code" != 200 ]; then
+  warn "couldn't reach the update server (HTTP $code/$sig_code) — try again later"
+  exit 1
+fi
+
+gpg --batch --dearmor < "$KEY" > "$tmp/key.gpg" 2>/dev/null
+status="$(gpgv --status-fd 1 --keyring "$tmp/key.gpg" "$tmp/update.sh.sig" "$tmp/update.sh" 2>/dev/null)" \
+  || refuse "the signature is not valid"
+printf '%s\n' "$status" | grep -q "^\[GNUPG:\] VALIDSIG $FINGERPRINT " || refuse "it isn't signed by the Material OS key"
+
+serial="$(sed -n '2s/^# material-os-update: \([0-9]\{1,9\}\)$/\1/p' "$tmp/update.sh")"
+[ -n "$serial" ] || refuse "it is signed, but it isn't a Material OS update"
+current="$(cat "$SERIAL_FILE" 2>/dev/null)"
+case "$current" in ''|*[!0-9]*) current=0 ;; esac
+if [ "$serial" -lt "$current" ]; then
+  refuse "it is older (update $serial) than what is installed (update $current)"
+elif [ "$serial" -eq "$current" ]; then
+  ok "Material OS is up to date (update $current)"
+  exit "$failed"
+fi
+
+ok "signature verified — installing Material OS update $serial"
+if bash "$tmp/update.sh"; then
+  ok "Material OS update $serial installed"
+else
+  warn "Material OS update $serial failed (see above); it will be tried again next time"
+fi
+exit "$failed"

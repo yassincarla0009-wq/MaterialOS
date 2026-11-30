@@ -1,0 +1,25 @@
+#!/bin/sh
+# Material OS system defaults.
+set -e
+
+chmod 755 /usr/bin/material-update /usr/bin/material-android-setup /usr/lib/live/config/0087-material-live-session \
+      /usr/bin/material-installer /usr/lib/material-installer/backend.py /usr/lib/material-installer/main.py \
+      /etc/skel/Desktop/material-installer.desktop
+chmod 644 /usr/share/material-os/update-signing-key.asc
+
+# Login screen: SDDM on Wayland (needed for Android apps via Waydroid)
+mkdir -p /etc/sddm.conf.d
+cat > /etc/sddm.conf.d/10-material.conf <<'EOF'
+[General]
+DisplayServer=wayland
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+
+[Theme]
+Current=material
+
+[Wayland]
+CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+EOF
+
+# .apk files open with the Android app installer
+update-desktop-database /usr/share/applications 2>/dev/null || true

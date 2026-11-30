@@ -1,0 +1,50 @@
+#!/bin/sh
+# Material OS live USB: log straight into Plasma (Wayland) with no password.
+# Runs after live-config's 0030-user-setup (creates the user) and 0085-sddm (whose autologin
+# only knows the X11 session, so it writes an empty Session= and the login fails).
+# The installed system never has this file: the installer removes live-config.
+
+LIVE_USERNAME="material"
+for _PARAMETER in $(cat /proc/cmdline); do
+	case "${_PARAMETER}" in
+		live-config.username=*|username=*) LIVE_USERNAME="${_PARAMETER#*username=}" ;;
+		live-config.noautologin|noautologin) exit 0 ;;
+	esac
+done
+
+[ -e /var/lib/live/config/material-live-session ] && exit 0
+id "${LIVE_USERNAME}" >/dev/null 2>&1 || exit 0
+echo -n " material-live-session"
+
+# no password at all on the live USB (sudo is already passwordless via live-config)
+passwd -d "${LIVE_USERNAME}" >/dev/null
+
+# /etc/sddm.conf is read last, so it overrides sddm.conf.d — replace live-config's broken one
+cat > /etc/sddm.conf << EOF
+[Autologin]
+User=${LIVE_USERNAME}
+Session=plasma.desktop
+Relogin=false
+EOF
+
+# admin tasks (Magisk, installer, updates) without a password prompt — like Ubuntu's live USB.
+# Only on the live USB: the installed system has no live-config, so it asks for your password.
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-material-live.rules << EOF
+polkit.addRule(function(action, subject) {
+    if (subject.user == "${LIVE_USERNAME}") { return polkit.Result.YES; }
+});
+EOF
+
+# no lock screen on the live USB
+_HOME="$(getent passwd "${LIVE_USERNAME}" | cut -d: -f6)"
+mkdir -p "${_HOME}/.config"
+cat > "${_HOME}/.config/kscreenlockerrc" << EOF
+[Daemon]
+Autolock=false
+LockOnResume=false
+EOF
+chown -R "${LIVE_USERNAME}:" "${_HOME}/.config"
+
+mkdir -p /var/lib/live/config
+touch /var/lib/live/config/material-live-session

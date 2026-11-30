@@ -1,0 +1,43 @@
+#!/bin/sh
+# CachyOS-style performance tuning on a Debian base.
+set -e
+
+# zram: compressed swap in RAM (zstd), half of RAM — much faster than swapping to disk
+cat > /etc/default/zramswap <<'EOF'
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
+EOF
+
+# Kernel / VM / network tuning
+cat > /etc/sysctl.d/90-material-performance.conf <<'EOF'
+# zram is fast, so let the kernel use it eagerly instead of dropping file cache
+vm.swappiness = 150
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+vm.dirty_bytes = 268435456
+vm.dirty_background_bytes = 67108864
+# Modern TCP: BBR congestion control with fair queueing
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+net.ipv4.tcp_fastopen = 3
+# Snappier desktop under load
+kernel.sched_autogroup_enabled = 1
+kernel.nmi_watchdog = 0
+EOF
+echo tcp_bbr > /etc/modules-load.d/bbr.conf
+
+# Faster boot + kill runaway memory hogs before the desktop freezes
+systemctl enable systemd-oomd.service irqbalance.service zramswap.service 2>/dev/null || true
+mkdir -p /etc/systemd/system.conf.d
+cat > /etc/systemd/system.conf.d/90-material.conf <<'EOF'
+[Manager]
+DefaultTimeoutStopSec=10s
+EOF
+
+# I/O scheduler: none for NVMe, mq-deadline for SATA SSDs, bfq for spinning disks
+cat > /etc/udev/rules.d/60-material-ioschedulers.rules <<'EOF'
+ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+EOF

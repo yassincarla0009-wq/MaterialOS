@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Material OS
+Comment=Opens the installer when the USB was started with "Install Material OS"
+Exec=material-installer --autostart
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2

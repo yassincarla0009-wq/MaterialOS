@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Android App
+Comment=Install an .apk file into Android
+Exec=sh -c 'waydroid app install "$1" && notify-send "Material Android" "Installed $(basename "$1")" || notify-send "Material Android" "Run Material Android setup first"' _ %f
+Icon=waydroid
+MimeType=application/vnd.android.package-archive;
+NoDisplay=true

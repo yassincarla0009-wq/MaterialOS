@@ -1,0 +1,4 @@
+#!/bin/sh
+# Built-in Flatpak: add Flathub system-wide so apps install with one click / one command.
+set -e
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo

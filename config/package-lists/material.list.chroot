@@ -1,0 +1,118 @@
+# Material OS — the whole system. Recommends are OFF, so nothing else sneaks in.
+# Keep this list short: every line has to earn its place.
+
+# --- live system + base
+live-boot
+live-config
+live-config-systemd
+# live-config only creates the live user when user-setup is installed (it was only a Recommends)
+user-setup
+systemd-sysv
+sudo
+dbus-user-session
+locales
+console-setup
+ca-certificates
+curl
+gnupg
+less
+nano
+bash-completion
+zstd
+pkexec
+polkitd
+gpgv
+libnotify-bin
+xdg-utils
+
+# --- hardware: firmware + microcode (non-free-firmware is allowed by Debian's policy)
+firmware-linux-free
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-amd-graphics
+intel-microcode
+amd64-microcode
+mesa-vulkan-drivers
+libgl1-mesa-dri
+
+# --- network, sound, bluetooth, power
+network-manager
+pipewire
+pipewire-pulse
+wireplumber
+bluez
+upower
+power-profiles-daemon
+
+# --- desktop: minimal KDE Plasma 6 on Wayland (themed Material You)
+sddm
+kwin-wayland
+plasma-desktop
+plasma-workspace
+plasma-nm
+plasma-pa
+bluedevil
+powerdevil
+kscreen
+kde-config-sddm
+xdg-desktop-portal-kde
+qml-module-qtquick-controls2
+qml6-module-qtquick-controls
+breeze
+fonts-roboto
+fonts-noto-core
+fonts-noto-color-emoji
+
+# --- apps (the Material apps replace these over time)
+dolphin
+konsole
+firefox-esr
+
+# --- apps from anywhere: Flatpak with Flathub, and .deb (native)
+flatpak
+
+# --- performance (CachyOS-style tuning, see hooks)
+zram-tools
+irqbalance
+systemd-oomd
+
+# --- Android apps via Waydroid (container on the real kernel — not an emulator)
+# waydroid comes from the official waydro.id repository (see config/archives)
+waydroid
+
+# --- the Material installer (live USB only: it removes itself and these UI packages after installing)
+python3-pyside6.qtcore
+python3-pyside6.qtgui
+python3-pyside6.qtqml
+python3-pyside6.qtquick
+python3-pyside6.qtquickcontrols2
+qml6-module-qtquick-controls
+qml6-module-qtquick-templates
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtqml-workerscript
+squashfs-tools
+# Material You colors from the wallpaper (material-colors)
+python3-pil
+# disk tools + bootloaders (these stay: the installed system needs them)
+fdisk
+gdisk
+dosfstools
+e2fsprogs
+ntfs-3g
+os-prober
+efibootmgr
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+mokutil
+
+# --- Material Files (file manager)
+qml6-module-qt-labs-folderlistmodel
+udisks2
+kde-cli-tools
+xdg-user-dirs

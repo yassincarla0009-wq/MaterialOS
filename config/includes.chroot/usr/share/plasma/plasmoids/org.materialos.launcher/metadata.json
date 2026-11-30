@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Material OS project" } ],
+        "Category": "Application Launchers",
+        "Description": "Material You app drawer with search",
+        "Icon": "applications-all",
+        "Id": "org.materialos.launcher",
+        "License": "GPL-3.0",
+        "Name": "Material Launcher",
+        "Version": "1.0",
+        "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [ "org.kde.plasma.launchermenu" ]
+}

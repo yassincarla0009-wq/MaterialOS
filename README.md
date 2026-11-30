@@ -1,0 +1,94 @@
+# Material OS
+
+A fast, bloat-free Linux desktop where **everything is Material You 3** — from the boot menu to the login
+screen to the apps — that also runs **Android apps natively** and installs **.deb, Flatpak and .apk** packages.
+
+> Based on **Debian 13 "trixie"**. Material OS is an independent project and is **not affiliated with,
+> or endorsed by, Google or the Debian Project**.
+
+> **Early development version.** Please read [Status](#status) before installing it on a computer you care about.
+
+## Features
+
+| | |
+|---|---|
+| 🎨 **Material You everywhere** | Material 3 boot menu (GRUB), login screen, desktop and apps, all following one palette |
+| 📱 **Android apps** | [Waydroid](https://waydro.id) runs Android in a container on the real Linux kernel — no emulator |
+| 📦 **Every package type** | `.deb` natively, **Flatpak** with Flathub built in, `.apk` with a double-click |
+| 🖼️ **Material apps** | Shell (app drawer, Control Centre, taskbar), Settings, Files, installer and Magisk Installer, colored from your wallpaper |
+| ⚡ **Performance** | zram (zstd), BBR, tuned VM/scheduler settings, systemd-oomd, smart I/O schedulers |
+| 🧹 **No bloat** | Built from a bare Debian base with recommends turned off — you choose your apps |
+| 🔐 **Signed updates** | *Material Update* only runs fixes whose GPG signature checks out |
+| 💿 **Boots everywhere** | One hybrid ISO for x86-64 **UEFI** (Secure Boot) and **legacy BIOS** |
+
+## Status
+
+| Part | State |
+|---|---|
+| Live USB ("Try") | Boots to the desktop in a UEFI virtual machine |
+| Boot menu | Checked in UEFI and legacy BIOS virtual machines |
+| Secure Boot, legacy BIOS boot of the full system | Not tested yet |
+| Shell, Settings | Run in a virtual machine |
+| Files | Loads without errors; not yet tested in the full desktop |
+| Update system | Tested against the built system (`tools/test-update.sh`) |
+| Magisk in Waydroid | Installs; root inside Android not confirmed yet |
+| **Installer** | **Not tested on a real disk. It can erase data — back up first, or only use "Try".** |
+
+On the live USB the user has no password and admin actions don't ask for one. Installed systems do.
+
+## Install
+
+1. Download the ISO from Releases and check it: `sha256sum -c material-os-*.iso.sha256`
+2. Write it to a USB stick (Ventoy, Rufus, balenaEtcher or `dd`)
+3. Boot from it and pick **Try Material OS** or **Install Material OS**
+
+## Build it yourself
+
+On Debian/Ubuntu (WSL works):
+
+```bash
+sudo bash tools/install-livebuild.sh   # Debian 13's live-build
+sudo bash build.sh                     # → out/material-os-<date>-amd64.iso
+```
+
+## Updates
+
+`material-update` (or the **Material Update** app) runs `apt full-upgrade`, `flatpak update`, then downloads
+`update.sh` + `update.sh.sig` from this repository. It runs `update.sh` **only** if all of these hold:
+
+- its signature is valid for the key below
+- the signed file is marked as a Material OS update (the key also signs another project)
+- its number is newer than the installed one, so an old update can't be replayed
+
+```
+Signing key   2273 F31D 5B37 9E07 C1BE  CC91 5F03 5113 8AFF D8A4
+```
+
+The OS files are embedded in `update.sh`, so the signature covers everything it installs. The files it
+replaces are saved in `/var/lib/material-os/before-N.tar.gz`.
+
+### Publishing an update
+
+1. Change files in `config/includes.chroot`, then raise the number in `version`
+2. `python3 tools/make-update.py` builds `update.sh`; `sudo bash tools/test-update.sh` tests it
+3. `bash sign-update.sh`, on the computer that holds the private key
+4. Commit and push `version`, `update.sh` and `update.sh.sig` together
+
+## Licenses and third-party software
+
+Material OS's own code is under the **GPL-3.0** (see `LICENSE`). It is built from software made by others,
+each under its own license:
+
+- **Debian** packages — their individual licenses (see `/usr/share/doc/*/copyright` on the system).
+  "Debian" is a registered trademark of Software in the Public Interest, Inc.; used here only to say what
+  Material OS is based on, per the [Debian trademark policy](https://www.debian.org/trademark).
+- **Material Home** (`org.materialos.home`) is a modified copy of KDE's desktop containment, GPL-2.0-or-later;
+  the original copyright notices are kept in its files.
+- **KDE Plasma** — GPL/LGPL. **Waydroid** — GPL-3.0. **Flatpak** — LGPL-2.1.
+- **Roboto** font — Apache-2.0. **Material Design** guidelines by Google — Material OS follows the
+  publicly documented design system and is not a Google product.
+- **Not included in the ISO:** Google apps (Play Store / Play Services), Magisk, and ARM translation
+  (libndk / libhoudini). *Material Android* downloads them **only if you choose to**, from their official
+  sources, and shows their terms first. Using Google Play requires accepting
+  [Google's terms](https://play.google.com/about/play-terms/) and registering the device at
+  <https://www.google.com/android/uncertified/>.
