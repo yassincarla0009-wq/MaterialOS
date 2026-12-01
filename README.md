@@ -34,7 +34,8 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 | Curved window frames, Material Update app, remembered Wi-Fi password, KDE wallet off (updates 2 and 3) | Tested in a VM with a virtual Wi-Fi card, by updating the 2026-11-30 ISO; not on real hardware |
 | Update system | Tested against the built system (`tools/test-update.sh`) |
 | Magisk in Waydroid (installer rewritten in update 4) | Root reported working on a real laptop. Only tried on one machine; modules aren't tested. The installer checks root itself and says so if it doesn't work |
-| Material Terminal, widgets and their picker, dialog and menu style (update 4) | Run in a VM. Typing into the Weather and Note widgets, the lock screen's new look and real hardware aren't tested |
+| Material Terminal, widgets and their picker, dialog and menu style (update 4) | Run in a VM. Not tested on many machines |
+| Material icons and cursors, Alt+Tab, search, lock screen clock, shutdown screen, light mode, GTK colors (update 7) | Run in a VM, lock screen with a wrong and a right password. Not on real hardware. Firefox keeps its own look; System Settings, tray popups and desktop edit mode are KDE's layout in Material style |
 | **Installer** | Replaced an Ubuntu on a UEFI disk *image*, leaving the other partitions byte-for-byte the same (`tools/test-install-vhdx.sh`). **Never run on a real disk, and the result hasn't been booted. Erase, shrink and legacy BIOS installs are untested. Back up first.** |
 
 On the live USB the user has no password and admin actions don't ask for one. Installed systems do.
@@ -83,6 +84,9 @@ anything. It tells you once. Turn it off with `systemctl --user mask material-up
 4. Commit and push `version`, `update.sh` and `update.sh.sig` together
 
 ## Licenses and third-party software
+
+The icon theme and some cursors use glyphs from Google's [Material Icons](https://github.com/google/material-design-icons) (Apache-2.0), taken from
+Debian's `fonts-material-design-icons-iconfont`; `tools/make-icons.py` turns them into recolorable files.
 
 Material OS's own code is under the **GPL-3.0** (see `LICENSE`). It is built from software made by others,
 each under its own license:

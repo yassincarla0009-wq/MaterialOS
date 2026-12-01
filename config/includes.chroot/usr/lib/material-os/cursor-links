@@ -1,0 +1,8 @@
+#!/bin/sh
+# The other names of each cursor, as links (update.sh carries plain files only).
+cd /usr/share/icons/Material-cursors/cursors 2>/dev/null || exit 0
+while read -r name target; do
+  case "$name$target" in ''|*/*) continue ;; esac
+  [ -f "$target" ] && ln -sfn "$target" "$name"
+done < ../aliases
+exit 0

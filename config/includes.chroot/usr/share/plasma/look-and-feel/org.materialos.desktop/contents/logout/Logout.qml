@@ -27,14 +27,14 @@ Item {
     property alias backgroundColor: scrim.color
 
     readonly property bool all: sdtype === ShutdownType.ShutdownTypeDefault
-    property int left: 30
+    property int seconds: 30
     property bool counting: !all
     function go() {
         if (sdtype === ShutdownType.ShutdownTypeReboot) softwareUpdatePending ? rebootUpdateRequested() : rebootRequested()
         else if (sdtype === ShutdownType.ShutdownTypeHalt) softwareUpdatePending ? haltUpdateRequested() : haltRequested()
         else logoutRequested()
     }
-    Timer { interval: 1000; repeat: true; running: root.counting; onTriggered: { root.left--; if (root.left <= 0) { root.counting = false; root.go() } } }
+    Timer { interval: 1000; repeat: true; running: root.counting; onTriggered: { root.seconds--; if (root.seconds <= 0) { root.counting = false; root.go() } } }
     QQC2.Action { shortcut: "Escape"; onTriggered: root.cancelRequested() }
     SessionsModel { id: sessions; includeUnusedSessions: false }
 
@@ -94,7 +94,7 @@ Item {
                 opacity: root.counting ? 0.8 : 0
                 color: Kirigami.Theme.textColor
                 font { family: "Roboto"; pixelSize: 15 }
-                text: "Happens by itself in " + root.left + " s"
+                text: "Happens by itself in " + root.seconds + " s"
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter

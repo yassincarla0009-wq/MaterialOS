@@ -24,8 +24,6 @@ EXCLUDE = (
     "usr/lib/live/", "usr/lib/material-installer/", "usr/bin/material-installer", "etc/skel/",
     "etc/xdg/autostart/material-installer.desktop", "usr/share/applications/material-installer.desktop",
     "usr/share/material-os/update-signing-key.asc",
-    # not tried yet; KDE's own (restyled by the theme) is used until it is
-    "usr/share/plasma/look-and-feel/org.materialos.desktop/contents/logout/",
 )
 # Packages newer releases need; installed only if missing.
 PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs",
@@ -35,11 +33,11 @@ TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".
 
 
 def executable(rel):
-    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify")) or (
+    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher")) or (
         rel.startswith("usr/lib/material-") and rel.endswith(("/main.py", "/material-colors.py")))
 
 
-def payload():
+def payload(serial):
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         files = []
@@ -57,6 +55,8 @@ def payload():
             info = tarfile.TarInfo(rel)              # files only: directory modes are never touched
             info.size = len(data)
             info.mode = 0o755 if executable(rel) else 0o644
+            # a date that differs per update: Qt and KDE compare it to know that their cached copy is old
+            info.mtime = 1767225600 + serial
             tar.addfile(info, io.BytesIO(data))
     # gzip, not xz: Material OS doesn't ship xz
     return gzip.compress(raw.getvalue(), 9, mtime=0), len(files)
@@ -120,6 +120,7 @@ dpkg-divert --quiet --local --rename --add --divert "$F.kde" "$F"
 cp /usr/share/material-os/plasma-shell-defaults "$F"
 /usr/lib/material-os/menu-cleanup
 /usr/lib/material-os/shell-overrides
+/usr/lib/material-os/cursor-links
 /usr/lib/material-os/wifi-remember
 
 # Magisk installed by update 4: the same placeholder, without reinstalling (modules and root grants stay)
@@ -144,7 +145,7 @@ def main():
     serial = open(os.path.join(ROOT, "version")).read().strip()
     if not serial.isdigit() or int(serial) < 1:
         raise SystemExit("the file 'version' must contain a whole number (1, 2, 3 …)")
-    data, count = payload()
+    data, count = payload(int(serial))
     text = (TEMPLATE.replace("@SERIAL@", str(int(serial))).replace("@SHA256@", hashlib.sha256(data).hexdigest())
             .replace("@PACKAGES@", " ".join(PACKAGES)))
     out = os.path.join(ROOT, "update.sh")

@@ -1,0 +1,21 @@
+[Icon Theme]
+Name=Material
+Comment=Material You icons that follow your colors
+Inherits=breeze-dark,breeze,hicolor
+Example=folder
+FollowsColorScheme=true
+DesktopDefault=48
+DesktopSizes=16,22,32,48,64,128
+ToolbarDefault=22
+MainToolbarDefault=22
+SmallDefault=16
+PanelDefault=48
+DialogDefault=32
+Directories=scalable
+
+[scalable]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications

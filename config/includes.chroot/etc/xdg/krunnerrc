@@ -1,0 +1,3 @@
+# Typing on the desktop must reach desktop widgets (notes, weather), not open KDE's search
+[General]
+ActivateWhenTypingOnDesktop=false

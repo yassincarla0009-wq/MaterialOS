@@ -30,7 +30,8 @@ ContainmentItem {
     id: root
 
     // ---- Material OS additions
-    readonly property Item m: Material {}
+    Material { id: materialColors }          // a child, so it hears about color changes
+    readonly property Item m: materialColors
     P5Support.DataSource {
         id: runner
         engine: "executable"

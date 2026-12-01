@@ -1,8 +1,10 @@
 // Material You colors + motion for the Material Shell.
 // Colors come from ~/.config/material-os/colors.json (written by material-colors from the
-// wallpaper) and reload whenever the Plasma color scheme changes, so the shell recolors live.
+// wallpaper). That file is watched: KDE's color signals don't reach everything that sits in the panel.
 // Role names never start with "on" (QML would read "onPrimary" as a signal handler): onX -> xText.
 import QtQuick
+import QtCore
+import Qt.labs.folderlistmodel
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as P5Support
 
@@ -69,7 +71,24 @@ Item {
         // a unique source name each time, or the engine would hand back the cached result
         reader.connectSource("cat \"$HOME/.config/material-os/colors.json\" 2>/dev/null # " + Date.now())
     }
+    FolderListModel {
+        id: watch
+        folder: StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.config/material-os"
+        nameFilters: ["colors.json"]
+        showDirs: false
+    }
+    Connections {
+        target: watch
+        function onDataChanged() { again.restart() }
+        function onRowsInserted() { again.restart() }
+        function onModelReset() { again.restart() }
+    }
     readonly property color schemeHighlight: Kirigami.Theme.highlightColor
-    onSchemeHighlightChanged: reload()
+    readonly property color schemeBackground: Kirigami.Theme.backgroundColor
+    readonly property color schemeText: Kirigami.Theme.textColor
+    onSchemeHighlightChanged: again.restart()
+    onSchemeBackgroundChanged: again.restart()
+    onSchemeTextChanged: again.restart()
+    Timer { id: again; interval: 200; onTriggered: md.reload() }
     Component.onCompleted: reload()
 }

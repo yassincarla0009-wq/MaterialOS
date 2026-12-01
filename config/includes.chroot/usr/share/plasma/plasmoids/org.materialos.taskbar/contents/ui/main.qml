@@ -14,7 +14,8 @@ import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
     id: root
-    readonly property Item m: Material {}
+    Material { id: materialColors }          // a child, so it hears about color changes
+    readonly property Item m: materialColors
     preferredRepresentation: fullRepresentation
 
     TaskManager.VirtualDesktopInfo { id: desktopInfo }

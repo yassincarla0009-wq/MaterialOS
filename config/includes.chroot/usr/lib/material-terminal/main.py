@@ -183,6 +183,7 @@ window.mterm, window.mterm * {{ font-family: Roboto, sans-serif; }}
 window.mterm.csd {{ border-radius: {s['corner']}px; box-shadow: 0 4px 22px rgba(0,0,0,.38); outline: none; border: none; }}
 window.mterm.csd.maximized, window.mterm.csd.fullscreen, window.mterm.csd.tiled {{ border-radius: 0; box-shadow: none; }}
 window.mterm .shell {{ background: {css_rgba(p['surface'], a)}; }}
+window.mterm button, window.mterm entry {{ text-shadow: none; }}
 window.mterm headerbar {{ background: {css_rgba(p['surfaceContainer'], a)}; color: {p['onSurface']}; border: none; box-shadow: none; min-height: 52px; padding: 0 8px; }}
 window.mterm .round {{ min-width: 36px; min-height: 36px; padding: 0; border-radius: 18px; background: transparent; color: {p['onSurfaceVariant']};
   border: none; box-shadow: none; outline: none; transition: all 180ms cubic-bezier(.2,0,0,1); }}
@@ -881,7 +882,7 @@ class App(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         self.css = Gtk.CssProvider()
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 100)
         self.cfg = Config(self.restyle)
         self.restyle()
 

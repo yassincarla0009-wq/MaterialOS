@@ -14,7 +14,8 @@ import org.kde.plasma.plasma5support as P5Support
 PlasmoidItem {
     id: root
 
-    readonly property Item m: Material {}
+    Material { id: materialColors }          // a child, so it hears about color changes
+    readonly property Item m: materialColors
 
     // run a shell command (detached from the panel)
     P5Support.DataSource {

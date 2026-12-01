@@ -8,9 +8,27 @@ find . -type f | sed 's#^\./##' | while IFS= read -r f; do
   if [ "${1:-}" = remove ]; then
     [ -e "$D/$f.kde" ] && rm -f "$D/$f"
     dpkg-divert --quiet --local --rename --remove "$D/$f"
+  elif [ "$f" = lockscreen/MaterialClock.qml ]; then
+    cp "$f" "$D/$f" && chmod 644 "$D/$f"
   elif [ -e "$D/$f" ] || [ -e "$D/$f.kde" ]; then
     dpkg-divert --quiet --local --rename --add --divert "$D/$f.kde" "$D/$f"
     cp "$f" "$D/$f" && chmod 644 "$D/$f"
   fi
 done
+
+# The lock screen's file stays KDE's, login code and all; only the word "Clock" in it becomes "MaterialClock".
+# If KDE ever changes that line, nothing is touched. (A lock screen that fails to load is replaced by
+# KScreenLocker's built-in one, which still takes your password.)
+L=$D/lockscreen/LockScreenUi.qml
+if [ "${1:-}" = remove ]; then
+  rm -f "$D/lockscreen/MaterialClock.qml"
+  if [ -e "$L.kde" ]; then rm -f "$L"; dpkg-divert --quiet --local --rename --remove "$L"; fi
+else
+  from=$L; [ -e "$L.kde" ] && from=$L.kde
+  if [ "$(grep -cE '^ +Clock \{$' "$from" 2>/dev/null)" = 1 ]; then
+    t=$(mktemp) && sed -E 's/^( +)Clock \{$/\1MaterialClock {/' "$from" > "$t" && dpkg-divert --quiet --local --rename --add --divert "$L.kde" "$L" \
+      && cp "$t" "$L" && chmod 644 "$L"
+    rm -f "$t"
+  fi
+fi
 exit 0

@@ -170,6 +170,68 @@ def kvantum(p):
         kwrite("kdeglobals", "KDE", "widgetStyle", "kvantum")
 
 
+def notify_icons():
+    """Tell running apps that the icon theme changed (KDE's own signal)."""
+    for group in range(6):
+        subprocess.run(["busctl", "--user", "emit", "/KIconLoader", "org.kde.KIconLoader", "iconChanged", "i", str(group)], capture_output=True, timeout=10)
+
+
+MARK = "/* Material You: written by Material OS from your wallpaper. Delete this line to keep your own changes. */"
+
+
+def ours(path):
+    """May we write this file? Yes if it doesn't exist or we wrote it; someone's own file is left alone."""
+    try:
+        with open(path) as f:
+            return f.readline().strip() in (MARK, "#" + MARK)
+    except OSError:
+        return not os.path.lexists(path)
+
+
+def gtk(p, mode):
+    """GTK apps (Firefox's window, file pickers of GTK apps, anything from Flathub that reads it)."""
+    names = {"window_bg_color": p["surface"], "window_fg_color": p["onSurface"], "view_bg_color": p["surface"], "view_fg_color": p["onSurface"],
+             "headerbar_bg_color": p["surfaceContainer"], "headerbar_fg_color": p["onSurface"], "card_bg_color": p["surfaceContainerHigh"],
+             "card_fg_color": p["onSurface"], "popover_bg_color": p["surfaceContainerHigh"], "popover_fg_color": p["onSurface"],
+             "dialog_bg_color": p["surfaceContainerHigh"], "dialog_fg_color": p["onSurface"], "sidebar_bg_color": p["surfaceContainer"],
+             "sidebar_fg_color": p["onSurface"], "accent_bg_color": p["primary"], "accent_fg_color": p["onPrimary"], "accent_color": p["primary"],
+             "destructive_bg_color": p["error"], "destructive_fg_color": p["onError"], "theme_bg_color": p["surface"], "theme_fg_color": p["onSurface"],
+             "theme_base_color": p["surface"], "theme_text_color": p["onSurface"], "theme_selected_bg_color": p["primary"], "theme_selected_fg_color": p["onPrimary"],
+             "insensitive_bg_color": p["surfaceContainer"], "insensitive_fg_color": p["outline"], "borders": p["outlineVariant"]}
+    css = MARK + "\n" + "".join(f"@define-color {k} {v};\n" for k, v in names.items()) + f"""
+window, .background {{ background-color: {p['surface']}; color: {p['onSurface']}; }}
+headerbar, .titlebar, menubar, toolbar {{ background: {p['surfaceContainer']}; color: {p['onSurface']}; border: none; box-shadow: none; }}
+button {{ border-radius: 18px; border: none; box-shadow: none; text-shadow: none; background: {p['secondaryContainer']}; color: {p['onSecondaryContainer']}; }}
+button:hover {{ background: {p['surfaceContainerHighest']}; color: {p['onSurface']}; }}
+button:checked, button:active, button.suggested-action {{ background: {p['primary']}; color: {p['onPrimary']}; }}
+button.destructive-action {{ background: {p['error']}; color: {p['onError']}; }}
+button.flat, headerbar button, toolbar button {{ background: transparent; color: {p['onSurface']}; }}
+headerbar button:hover, toolbar button:hover, button.flat:hover {{ background: {p['surfaceContainerHighest']}; }}
+entry, spinbutton {{ border-radius: 18px; border: none; box-shadow: none; background: {p['surfaceContainerHighest']}; color: {p['onSurface']}; }}
+entry:focus, entry:focus-within {{ box-shadow: inset 0 0 0 2px {p['primary']}; }}
+menu, .menu, .context-menu, popover.background > contents {{ background: {p['surfaceContainerHigh']}; color: {p['onSurface']}; border-radius: 14px; border: none; }}
+menuitem, modelbutton {{ border-radius: 10px; }}
+menuitem:hover, modelbutton:hover {{ background: {p['surfaceContainerHighest']}; color: {p['onSurface']}; }}
+treeview.view, list, .view {{ background-color: {p['surface']}; color: {p['onSurface']}; }}
+treeview.view:selected, row:selected, .view:selected, selection {{ background-color: {p['secondaryContainer']}; color: {p['onSecondaryContainer']}; }}
+scrollbar {{ background: transparent; border: none; }}
+scrollbar slider {{ background: {p['outline']}; border-radius: 99px; min-width: 6px; min-height: 6px; border: 3px solid transparent; background-clip: padding-box; }}
+check:checked, radio:checked {{ background: {p['primary']}; color: {p['onPrimary']}; border-color: {p['primary']}; }}
+switch {{ border-radius: 16px; }}
+switch:checked {{ background: {p['primary']}; }}
+progressbar progress, scale highlight {{ background: {p['primary']}; border: none; }}
+tooltip {{ background: {p.get('inverseSurface', p['onSurface'])}; color: {p.get('inverseOnSurface', p['surface'])}; border-radius: 8px; border: none; }}
+notebook > header {{ background: {p['surfaceContainer']}; border: none; }}
+"""
+    ini = "#" + MARK + f"\n[Settings]\ngtk-application-prefer-dark-theme={'true' if mode == 'dark' else 'false'}\ngtk-icon-theme-name=Material\n" \
+          "gtk-cursor-theme-name=Material-cursors\ngtk-cursor-theme-size=24\ngtk-font-name=Roboto 10\ngtk-decoration-layout=:minimize,maximize,close\n"
+    for v in ("3.0", "4.0"):
+        d = os.path.join(HOME, f".config/gtk-{v}")
+        for name, text in (("gtk.css", css), ("settings.ini", ini)):
+            if ours(f"{d}/{name}"):
+                write(f"{d}/{name}", text)
+
+
 def terminal():
     """Material Terminal takes over Konsole's place in the taskbar."""
     if not have("/usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib"):
@@ -244,6 +306,17 @@ def apply(s, mode):
 
     kvantum(p)
     terminal()
+    gtk(p, mode)
+    # enabled for everyone, but a session that was already running when the update came doesn't start it by itself
+    subprocess.run(["systemctl", "--user", "start", "material-update-check.timer"], capture_output=True, timeout=15)
+    if have("/usr/share/icons/Material/index.theme") and once("icons"):
+        kwrite("kdeglobals", "Icons", "Theme", "Material")
+        notify_icons()
+    if have("/usr/share/icons/Material-cursors/cursors/default") and once("cursor"):
+        kwrite("kcminputrc", "Mouse", "cursorTheme", "Material-cursors")
+        kwrite("kcminputrc", "Mouse", "cursorSize", "24")
+    if have("/usr/share/kwin/tabbox/org.materialos.switcher/contents/ui/main.qml") and once("switcher"):
+        kwrite("kwinrc", "TabBox", "LayoutName", "org.materialos.switcher")
     if once("splash"):
         kwrite("ksplashrc", "KSplash", "Theme", "org.materialos.desktop")
 

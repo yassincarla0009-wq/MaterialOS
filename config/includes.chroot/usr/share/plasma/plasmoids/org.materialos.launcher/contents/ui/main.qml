@@ -15,7 +15,8 @@ import org.kde.plasma.private.kicker as Kicker
 PlasmoidItem {
     id: root
 
-    readonly property Item m: Material {}
+    Material { id: materialColors }          // a child, so it hears about color changes
+    readonly property Item m: materialColors
     property string query: ""
     property int openCount: 0
     property double openedAt: 0

@@ -131,6 +131,7 @@ def part(prefix, r, cls="ColorScheme-Text", op=0.0, margin=None, ring=0, inset=N
     if margin is not None:
         t, rt, b, l = (margin,) * 4 if isinstance(margin, (int, float)) else margin
         for i, (side, m) in enumerate((("top", t), ("right", rt), ("bottom", b), ("left", l))):
+            m = max(m, 1)              # KSvg ignores an empty hint and uses the corner size instead
             w, h = (10, m) if side in ("top", "bottom") else (m, 10)
             els.append(f'<rect id="{p}hint-{side}-margin" x="{80 + i * 14}" y="0" width="{w}" height="{h}" style="fill:none"/>')
     if inset is not None:
@@ -178,7 +179,8 @@ FILES.update({
         ("toolbutton-hover", 14, dict(op=0.09, margin=BTN)), ("toolbutton-pressed", 14, dict(op=0.16, margin=BTN)), ("toolbutton-focus", 14, dict(cls=H, op=1, ring=2, margin=BTN))),
     "widgets/lineedit.svg": sheet(
         ("base", 14, dict(op=0.09, margin=(7, 12, 7, 12))), ("hover", 14, dict(op=0.25, ring=1, margin=0)),
-        ("focus", 14, dict(cls=H, op=1, ring=2, margin=0)), ("focusframe", 14, dict(op=0, margin=0))),
+        ("focus", 14, dict(cls=H, op=1, ring=2, margin=0)), ("focusframe", 14, dict(op=0, margin=0)),
+        extra='<rect id="hint-focus-over-base" x="300" y="20" width="4" height="4" style="fill:none"/>'),
     "widgets/listitem.svg": sheet(
         ("normal", 12, dict(op=0, margin=8)), ("hover", 12, dict(op=0.08, margin=8)), ("pressed", 12, dict(cls=H, op=0.28, margin=8)), ("section", 12, dict(op=0, margin=8)),
         extra=f'<rect id="separator" class="{T}" x="200" y="20" width="20" height="1" style="fill:currentColor;fill-opacity:0.14"/>'),

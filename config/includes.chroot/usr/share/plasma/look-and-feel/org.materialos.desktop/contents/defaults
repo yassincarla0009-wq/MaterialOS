@@ -5,7 +5,7 @@ widgetStyle=Breeze
 ColorScheme=MaterialYouDark
 
 [kdeglobals][Icons]
-Theme=breeze-dark
+Theme=Material
 
 [plasmarc][Theme]
 name=material
@@ -14,7 +14,7 @@ name=material
 Image=MaterialOS
 
 [kcminputrc][Mouse]
-cursorTheme=breeze_cursors
+cursorTheme=Material-cursors
 
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze

@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [ { "Name": "Material OS project" } ],
+        "Description": "Material You window switcher",
+        "Icon": "preferences-system-tabbox",
+        "Id": "org.materialos.switcher",
+        "License": "GPL-3.0",
+        "Name": "Material"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

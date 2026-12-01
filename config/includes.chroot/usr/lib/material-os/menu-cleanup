@@ -20,6 +20,7 @@ shortcut() {
 }
 [ -r /usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib ] && shortcut org.kde.konsole material-terminal
 shortcut org.kde.dolphin material-files
+shortcut org.kde.krunner '\/usr\/lib\/material-os\/open-launcher'
 shortcut systemsettings material-settings
 update-desktop-database -q /usr/share/applications /usr/local/share/applications 2>/dev/null
 exit 0
