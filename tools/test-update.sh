@@ -74,6 +74,12 @@ yes_ "outdated file replaced"                'grep -q "Material Settings" "$R/us
 yes_ "files owned by root, commands runnable" '[ "$(stat -c "%u %a" "$R/usr/bin/material-files")" = "0 755" ] && [ -x "$R/usr/lib/material-os/magisk-helper" ]'
 yes_ "Wi-Fi passwords setting installed"   'grep -qx "SystemConnectionsByDefault=true" "$R/etc/xdg/plasma-nm"'
 yes_ "KDE wallet off by default"            'grep -qx "Enabled=false" "$R/etc/xdg/kwalletrc"'
+C=$R/usr/share/plasma/shells/org.kde.plasma.desktop/contents
+yes_ "Material volume popup in, KDE's kept"  'grep -q "Material OS" "$C/osd/OsdItem.qml" && [ -s "$C/osd/OsdItem.qml.kde" ]'
+yes_ "lock screen files are still KDE's"     '[ ! -e "$C/lockscreen/LockScreenUi.qml.kde" ] && [ -s "$C/lockscreen/LockScreenUi.qml" ]'
+yes_ "Material Terminal runnable, Konsole kept" '[ -x "$R/usr/bin/material-terminal" ] && [ -x "$R/usr/bin/konsole" ]'
+yes_ "without its engine the terminal is Konsole" '[ -e "$R/usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib" ] || ! grep -q material-terminal "$R/usr/local/share/kglobalaccel/org.kde.konsole.desktop" 2>/dev/null'
+yes_ "nine Material widgets"                 '[ "$(ls -d "$R"/usr/share/plasma/plasmoids/org.materialos.w.*/contents/ui/main.qml | wc -l)" = 9 ]'
 yes_ "the updater updated itself"            'cmp -s "$R/usr/bin/material-update" "$SRC/config/includes.chroot/usr/bin/material-update"'
 yes_ "system folders' permissions unchanged" '[ "$(stat -c "%a %u" "$R/usr" "$R/etc" "$R/usr/bin" | tr "\n" " ")" = "$before" ]'
 yes_ "trusted key untouched"                 '[ "$(sha256sum < "$R/usr/share/material-os/update-signing-key.asc")" = "$keysum" ]'

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="180" viewBox="0 0 200 180">
+<style type="text/css" id="current-color-scheme">
+  .ColorScheme-Background { color:#211F26; }
+  .ColorScheme-Text { color:#E6E0E9; }
+  .ColorScheme-Highlight { color:#D0BCFF; }
+</style>
+<g id="normal"><rect x="0" y="0" width="32" height="32" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="16.0" cy="16.0" r="16.0" style="fill:currentColor;fill-opacity:0.22"/></g>
+<g id="hover"><rect x="40" y="0" width="32" height="32" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="56.0" cy="16.0" r="16.0" style="fill:currentColor;fill-opacity:0.14"/></g>
+<g id="pressed"><rect x="80" y="0" width="32" height="32" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="96.0" cy="16.0" r="16.0" style="fill:currentColor;fill-opacity:0.42"/></g>
+<g id="focus"><rect x="120" y="0" width="32" height="32" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="136.0" cy="16.0" r="15.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:1"/></g>
+<g id="24-24-normal"><rect x="0" y="40" width="24" height="24" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="12.0" cy="52.0" r="12.0" style="fill:currentColor;fill-opacity:0.22"/></g>
+<g id="24-24-hover"><rect x="40" y="40" width="24" height="24" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="52.0" cy="52.0" r="12.0" style="fill:currentColor;fill-opacity:0.14"/></g>
+<g id="24-24-pressed"><rect x="80" y="40" width="24" height="24" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="92.0" cy="52.0" r="12.0" style="fill:currentColor;fill-opacity:0.42"/></g>
+<g id="24-24-focus"><rect x="120" y="40" width="24" height="24" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="132.0" cy="52.0" r="11.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:1"/></g>
+<g id="22-22-normal"><rect x="0" y="80" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="11.0" cy="91.0" r="11.0" style="fill:currentColor;fill-opacity:0.22"/></g>
+<g id="22-22-hover"><rect x="40" y="80" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="51.0" cy="91.0" r="11.0" style="fill:currentColor;fill-opacity:0.14"/></g>
+<g id="22-22-pressed"><rect x="80" y="80" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="91.0" cy="91.0" r="11.0" style="fill:currentColor;fill-opacity:0.42"/></g>
+<g id="22-22-focus"><rect x="120" y="80" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="131.0" cy="91.0" r="10.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:1"/></g>
+<g id="16-16-normal"><rect x="0" y="120" width="16" height="16" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="8.0" cy="128.0" r="8.0" style="fill:currentColor;fill-opacity:0.22"/></g>
+<g id="16-16-hover"><rect x="40" y="120" width="16" height="16" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="48.0" cy="128.0" r="8.0" style="fill:currentColor;fill-opacity:0.14"/></g>
+<g id="16-16-pressed"><rect x="80" y="120" width="16" height="16" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="88.0" cy="128.0" r="8.0" style="fill:currentColor;fill-opacity:0.42"/></g>
+<g id="16-16-focus"><rect x="120" y="120" width="16" height="16" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="128.0" cy="128.0" r="7.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:1"/></g>
+</svg>

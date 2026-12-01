@@ -17,19 +17,42 @@ DIR="$OVL/system/etc/init/magisk"
 RC="$OVL/system/etc/init/material-magisk.rc"
 [ -e "$WD/waydroid.cfg" ] || { echo "Android isn't set up yet — set it up first."; exit 1; }
 
+# the person who pressed the button (pkexec/sudo tell us), so Android can be started again for them
+UID_=${PKEXEC_UID:-${SUDO_UID:-}}
+USER_=$(getent passwd "${UID_:-x}" | cut -d: -f1 || true)
+as_user() {
+  local w; w=$(cd "/run/user/$UID_" 2>/dev/null && ls -d wayland-[0-9] wayland-[0-9][0-9] 2>/dev/null | head -1) || true
+  runuser -u "$USER_" -- env XDG_RUNTIME_DIR="/run/user/$UID_" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$UID_/bus" \
+    WAYLAND_DISPLAY="${w:-wayland-0}" XDG_SESSION_TYPE=wayland "$@"
+}
 stop_android() {
   echo "• Stopping Android"
   for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
-    sudo -u "$u" XDG_RUNTIME_DIR="/run/user/$(id -u "$u")" waydroid session stop >/dev/null 2>&1 || true
+    runuser -u "$u" -- env XDG_RUNTIME_DIR="/run/user/$(id -u "$u")" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u "$u")/bus" \
+      waydroid session stop >/dev/null 2>&1 || true
   done
   systemctl stop waydroid-container.service 2>/dev/null || true
 }
 start_android() { systemctl start waydroid-container.service 2>/dev/null || true; }
+android() { waydroid shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }
+
+# Leftovers of other Magisk installers (waydroid_script, waydroid-magisk) and of our older one: two of them
+# in the same Android break each other. overlay_rw is where Android's own changes to the system end up.
+clean() {
+  rm -rf "$DIR" "$RC" "$OVL/system/bin/su" "$OVL/system/bin/magisk" "$OVL/system/bin/resetprop" "$OVL/debug_ramdisk"
+  if grep -qs magisk "$OVL/system/etc/init/bootanim.rc"; then
+    rm -f "$OVL/system/etc/init/bootanim.rc" "$OVL/system/etc/init/bootanim.rc.gz"
+    rm -f "$OVL/system/addon.d/99-magisk.sh"
+    rm -rf "$OVL/sbin"
+  fi
+  rm -rf "$WD"/overlay_rw/system/system/etc/init/{magisk,material-magisk.rc,bootanim.rc,bootanim.rc.gz}
+  rm -f "$WD"/overlay_rw/system/system/bin/{su,magisk,resetprop} "$WD"/overlay_rw/system/system/addon.d/99-magisk.sh
+}
 
 if [ "$ACTION" = remove ]; then
   stop_android
   echo "• Removing Magisk from Android"
-  rm -rf "$DIR" "$RC" "$OVL/debug_ramdisk"
+  clean
   # Magisk's own data (modules, root grants) in each user's Android data
   for d in /home/*/.local/share/waydroid/data/adb "$WD"/data/adb; do
     [ -d "$d" ] && rm -rf "$d/magisk" "$d/magisk.db" "$d/modules" "$d/post-fs-data.d" "$d/service.d"
@@ -48,8 +71,12 @@ case "$ARCH" in
 esac
 
 echo "• Finding the latest official Magisk release (github.com/topjohnwu/Magisk)"
-URL=$(curl -fsSL -m 30 https://api.github.com/repos/topjohnwu/Magisk/releases/latest \
-      | python3 -c 'import json,sys; r=json.load(sys.stdin); print(next(a["browser_download_url"] for a in r["assets"] if a["name"].startswith("Magisk-") and a["name"].endswith(".apk")))')
+INFO=$(curl -fsSL -m 30 https://api.github.com/repos/topjohnwu/Magisk/releases/latest \
+      | python3 -c 'import json,sys; a=next(a for a in json.load(sys.stdin)["assets"] if a["name"].startswith("Magisk-") and a["name"].endswith(".apk")); print(a["browser_download_url"], a.get("digest") or "")') \
+  || { echo "Couldn't reach GitHub. Check your internet connection and try again."; exit 1; }
+URL=${INFO%% *}; SUM=${INFO#* }
+case "$URL" in https://github.com/topjohnwu/Magisk/releases/download/*) ;; *) echo "Unexpected download address: $URL"; exit 1 ;; esac
+case "$SUM" in sha256:????????????????????????????????????????????????????????????????) ;; *) echo "GitHub gave no checksum for $URL, so it isn't installed."; exit 1 ;; esac
 VER=$(basename "$URL" .apk)
 echo "  $VER"
 
@@ -58,6 +85,7 @@ trap 'rm -rf "$TMP"' EXIT
 echo "• Downloading $VER"
 curl -fsSL -m 300 -o "$TMP/magisk.apk" "$URL"
 echo "  $(( $(stat -c %s "$TMP/magisk.apk") / 1048576 )) MB downloaded"
+echo "${SUM#sha256:}  $TMP/magisk.apk" | sha256sum -c --quiet - || { echo "The download is damaged or was changed. Nothing was installed."; exit 1; }
 python3 - "$TMP/magisk.apk" <<'EOF'
 import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])            # fails loudly if the download isn't a real APK
@@ -93,41 +121,70 @@ cp "$TMP/magisk.apk" "$TMP/x/magisk.apk"
 
 stop_android
 echo "• Installing Magisk into Android"
-rm -rf "$DIR"
-mkdir -p "$DIR" "$OVL/debug_ramdisk"
+clean
+mkdir -p "$DIR" "$OVL/debug_ramdisk" "$OVL/system/bin"
 cp "$TMP"/x/* "$DIR/"
-chmod 755 "$DIR"/magisk* "$DIR"/busybox 2>/dev/null || true
+chown -R 0:0 "$DIR"; chmod 755 "$DIR" "$OVL/debug_ramdisk" "$OVL/system" "$OVL/system/etc" "$OVL/system/etc/init" "$OVL/system/bin"
+chown 0:2000 "$OVL/system/bin"
+chmod 644 "$DIR"/*
+chmod 755 "$DIR"/magisk "$DIR"/magiskpolicy; chmod 755 "$DIR"/magisk32 "$DIR"/magiskboot "$DIR"/magiskinit "$DIR"/busybox 2>/dev/null || true
 echo "$VER" > "$DIR/version"
+# su where every app looks for it. Magisk also tries to mount it there itself, which a container may refuse.
+for n in su magisk resetprop; do ln -sfn /debug_ramdisk/magisk "$OVL/system/bin/$n"; done
+# Waydroid turns overlays off for good if mounting them failed once; without them none of this reaches Android
+sed -i 's/^mount_overlays *=.*/mount_overlays = True/' "$WD/waydroid.cfg"
 
-# the boot steps — Magisk's emulator live setup, run by Android's init
+# the boot steps — Magisk's own live setup (scripts/avd_setup.sh, v31), run by Android's init
 cat > "$DIR/material-magisk.sh" <<'EOF'
 #!/system/bin/sh
 # Started by /system/etc/init/material-magisk.rc (Material OS). Mirrors Magisk's avd_setup.sh.
+# Android's init starts this with umask 077. Magisk's folders would then be closed to everyone but root,
+# apps couldn't reach Magisk's socket, and the Magisk app would say it isn't installed.
+umask 022
 SRC=/system/etc/init/magisk
 MAGISKTMP=/debug_ramdisk
 MAGISKBIN=/data/adb/magisk
 export MAGISKTMP
+mkdir -p /data/adb
+LOG=/data/adb/material-magisk.log
+[ "$1" = post-fs-data ] && : > $LOG
+exec >> $LOG 2>&1
+echo "== $1"
+set -x
 case "$1" in
 post-fs-data)
-  mount -t tmpfs -o mode=0755 magisk $MAGISKTMP
-  for f in magisk magisk32 magiskpolicy; do
-    [ -f $SRC/$f ] && cp -af $SRC/$f $MAGISKTMP/$f && chmod 755 $MAGISKTMP/$f
+  grep -q " $MAGISKTMP " /proc/mounts || mount -t tmpfs -o mode=0755 magisk $MAGISKTMP
+  FILES="magisk magiskpolicy"
+  [ -e /system/bin/linker ] && [ -e /system/bin/linker64 ] && FILES="$FILES magisk32"
+  for f in $FILES; do
+    [ -f $SRC/$f ] && cp -f $SRC/$f $MAGISKTMP/$f && chmod 755 $MAGISKTMP/$f
   done
-  ln -s ./magisk $MAGISKTMP/su
-  ln -s ./magisk $MAGISKTMP/resetprop
-  ln -s ./magiskpolicy $MAGISKTMP/supolicy
+  ln -sf ./magisk $MAGISKTMP/su
+  ln -sf ./magisk $MAGISKTMP/resetprop
+  ln -sf ./magiskpolicy $MAGISKTMP/supolicy
   mkdir -p $MAGISKTMP/.magisk/device $MAGISKTMP/.magisk/worker
   mount -t tmpfs -o mode=0755 magisk $MAGISKTMP/.magisk/worker
   mount --make-private $MAGISKTMP/.magisk/worker
   touch $MAGISKTMP/.magisk/config
+  touch $MAGISKTMP/.magisk/live          # tells Magisk 31+ that this is a live setup
+  chmod 755 $MAGISKTMP $MAGISKTMP/.magisk $MAGISKTMP/.magisk/device
   mkdir -p $MAGISKBIN /data/adb/modules /data/adb/post-fs-data.d /data/adb/service.d
+  chmod 700 /data/adb
   for f in $SRC/*.sh $SRC/magisk $SRC/magisk32 $SRC/magiskpolicy $SRC/magiskboot $SRC/magiskinit $SRC/busybox $SRC/stub.apk; do
-    [ -f "$f" ] && [ "$(basename $f)" != material-magisk.sh ] && cp -af "$f" $MAGISKBIN/
+    case "$f" in */material-magisk.sh) continue ;; esac
+    [ -f "$f" ] && cp -f "$f" $MAGISKBIN/
   done
-  chmod 755 $MAGISKBIN/*
+  chmod 755 $MAGISKBIN $MAGISKBIN/*
   MAKEDEV=1 $MAGISKTMP/magisk --preinit-device
-  [ -d /sys/fs/selinux ] && $MAGISKTMP/magiskpolicy --live --magisk
+  if [ -d /sys/fs/selinux ] && [ -e /sys/fs/selinux/policy ]; then
+    if [ -f /vendor/etc/selinux/precompiled_sepolicy ]; then
+      $MAGISKTMP/magiskpolicy --load /vendor/etc/selinux/precompiled_sepolicy --live --magisk
+    else
+      $MAGISKTMP/magiskpolicy --live --magisk
+    fi
+  fi
   $MAGISKTMP/magisk --post-fs-data
+  ls -la $MAGISKTMP $MAGISKTMP/.magisk $MAGISKTMP/.magisk/device
   ;;
 service)
   $MAGISKTMP/magisk --service
@@ -137,8 +194,12 @@ boot-complete)
   # the Magisk app, the first time
   if ! pm path com.topjohnwu.magisk >/dev/null 2>&1; then
     cp $SRC/magisk.apk /data/local/tmp/magisk.apk && chmod 644 /data/local/tmp/magisk.apk
-    pm install -r -g /data/local/tmp/magisk.apk && rm -f /data/local/tmp/magisk.apk
+    pm install -r -g /data/local/tmp/magisk.apk
+    rm -f /data/local/tmp/magisk.apk
   fi
+  ;;
+zygote-restart)
+  $MAGISKTMP/magisk --zygote-restart
   ;;
 esac
 EOF
@@ -157,8 +218,50 @@ on property:vold.decrypt=trigger_restart_framework
 
 on property:sys.boot_completed=1
     exec_background - root root -- /system/bin/sh /system/etc/init/magisk/material-magisk.sh boot-complete
+
+on property:init.svc.zygote=restarting
+    exec_background - root root -- /system/bin/sh /system/etc/init/magisk/material-magisk.sh zygote-restart
 EOF
-chmod 644 "$RC"
+chown 0:0 "$RC"; chmod 644 "$RC"
 
 start_android
-echo "• Done — $VER is installed. Open Android: the Magisk app appears after the first start."
+
+# ---------------------------------------------------------------- does root really work? ask Android
+if [ -z "$USER_" ] || [ ! -d "/run/user/$UID_" ]; then
+  echo "• $VER is in place. Start Android to use it (root was NOT checked: no desktop session found)."
+  exit 0
+fi
+echo "• Starting Android to check that root works (this can take a few minutes)"
+( as_user setsid waydroid session start >/dev/null 2>&1 </dev/null & )
+booted=
+for _ in $(seq 1 90); do
+  sleep 2
+  [ "$(android -- getprop sys.boot_completed || true)" = 1 ] && { booted=1; break; }
+done
+if [ -z "$booted" ]; then
+  echo "✗ Android didn't finish starting, so root couldn't be checked."
+  echo "  If it won't start any more, press Remove Magisk: that puts Android back as it was."
+  exit 1
+fi
+bad=
+ok()  { echo "  ✓ $1"; }
+no()  { echo "  ✗ $1"; bad=1; }
+v=
+for _ in $(seq 1 15); do v=$(android -- /debug_ramdisk/magisk -c || true); [ -n "$v" ] && break; sleep 2; done
+v=$(android -- /debug_ramdisk/magisk -v || true)
+[ -n "$v" ] && ok "Magisk is running ($v)" || no "Magisk isn't running inside Android"
+case "$(android -- /system/bin/su -c id || true)" in *uid=0*) ok "su gives root" ;; *) no "su doesn't give root" ;; esac
+# as an ordinary app would (an app's user number, no special rights): can it reach Magisk at all?
+v=$(android -u 10199 -g 10199 -- /debug_ramdisk/magisk -v || true)
+[ -n "$v" ] && ok "ordinary apps can reach Magisk" || no "ordinary apps can't reach Magisk, so the Magisk app will say it isn't installed"
+for _ in $(seq 1 20); do android -- pm path com.topjohnwu.magisk | grep -q package: && break; sleep 2; done
+android -- pm path com.topjohnwu.magisk | grep -q package: && ok "the Magisk app is installed" || no "the Magisk app didn't install"
+
+if [ -n "$bad" ]; then
+  echo "• Root does NOT work yet. What Magisk's startup reported:"
+  android -- tail -n 40 /data/adb/material-magisk.log | sed 's/^/    /' || true
+  android -- sh -c 'tail -n 15 /cache/magisk.log 2>/dev/null || tail -n 15 /data/cache/magisk.log 2>/dev/null' | sed 's/^/    /' || true
+  echo "  Android still works. Remove Magisk puts it back as it was."
+  exit 1
+fi
+echo "• Done — Android is rooted with $VER. Apps that want root now ask you for it through the Magisk app."

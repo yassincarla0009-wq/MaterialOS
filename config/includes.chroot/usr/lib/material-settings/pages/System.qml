@@ -90,7 +90,7 @@ ColumnLayout {
             icon: "system-users"
             title: "Change password"
             clickable: true
-            onClicked: backend.launch("konsole -e passwd")
+            onClicked: backend.launch("material-terminal -e passwd")
         }
         MItem {
             icon: "preferences-system"

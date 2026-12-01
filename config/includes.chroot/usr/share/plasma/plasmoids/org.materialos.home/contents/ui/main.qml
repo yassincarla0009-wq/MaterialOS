@@ -44,7 +44,7 @@ ContainmentItem {
     }
     readonly property var homeMenuEntries: [
         { icon: "preferences-desktop-wallpaper", text: "Wallpaper & style", action: () => root.run("material-settings wallpaper || systemsettings kcm_wallpaper") },
-        { icon: "widget-alternatives", text: "Widgets", action: () => root.addWidgets() },
+        { icon: "widget-alternatives", text: "Widgets", action: () => widgetPicker.open() },
         { icon: "edit-entry", text: "Edit home screen", action: () => { Plasmoid.containment.corona.editMode = true } },
         { icon: "video-display", text: "Display", action: () => root.run("material-settings display || kcmshell6 kcm_kscreen") },
         { icon: "configure", text: "Settings", action: () => root.run("material-settings || systemsettings") }
@@ -54,9 +54,24 @@ ContainmentItem {
         m: root.m
         entries: root.homeMenuEntries
     }
+    WidgetPicker {
+        id: widgetPicker
+        m: root.m
+        area: root
+        onMore: root.addWidgets()
+        onPicked: widget => root.placeWidget(widget)
+    }
+    property int placed: 0
+    function placeWidget(w) {       // through Plasma's own scripting, on this desktop, a step further each time
+        const step = (placed++ % 6) * 36
+        const x = Math.max(0, Math.round((width - w.w) / 2) + step), y = Math.max(0, Math.round((height - w.h) / 2) - 60 + step)
+        const js = "var d = desktopById(" + Plasmoid.containment.id + "); if (d) d.addWidget(\"" + w.id + "\", " + x + ", " + y + ", " + w.w + ", " + w.h + ");"
+        run("busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s '" + js + "' # " + Date.now())
+    }
     function openHomeMenu(item, x, y) {
         const p = item.mapToItem(root, x, y)
-        homeMenu.openAt(p.x, p.y, root)
+        const r = root.availableScreenRect           // stay clear of the taskbar
+        homeMenu.openAt(p.x, p.y, r && r.width > 0 ? { width: r.x + r.width, height: r.y + r.height } : root)
     }
     // ---- end of Material OS additions
 

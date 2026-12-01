@@ -25,7 +25,7 @@ ColumnLayout {
             MButton {
                 visible: !page.s.initialized
                 text: "Set up"
-                onClicked: backend.launch("konsole --hold -e material-android-setup")
+                onClicked: backend.launch("material-terminal --hold -e material-android-setup")
             }
             MButton {
                 visible: page.s.initialized

@@ -2,7 +2,7 @@
 Type=Application
 Name=Material Android
 Comment=Run Android apps on Material OS
-Exec=konsole --hold -e /usr/bin/material-android-setup
+Exec=material-terminal --hold -e /usr/bin/material-android-setup
 Icon=waydroid
 Categories=System;
 Keywords=android;waydroid;apk;play store;

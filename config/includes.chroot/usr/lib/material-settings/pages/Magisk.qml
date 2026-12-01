@@ -108,7 +108,7 @@ ColumnLayout {
                 visible: !page.s.initialized
                 text: "Set up Android first"
                 style: "tonal"
-                onClicked: backend.launch("konsole --hold -e material-android-setup")
+                onClicked: backend.launch("material-terminal --hold -e material-android-setup")
             }
             Item { Layout.fillWidth: true }
             QQC2.BusyIndicator { running: page.working; visible: running; implicitWidth: 36; implicitHeight: 36 }
@@ -117,7 +117,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 8
             wrapMode: Text.WordWrap
-            text: "You may be asked for your password. Android restarts while Magisk is installed, and the Magisk app appears inside Android after it starts. Magisk (GPL-3.0, topjohnwu) is downloaded from its official GitHub release when you press Install — it isn't part of Material OS."
+            text: "You may be asked for your password. Android restarts while Magisk is installed, then root is checked, and you're told plainly if it doesn't work. Leave this open until it finishes. Magisk (GPL-3.0, topjohnwu) is downloaded from its official GitHub release when you press Install — it isn't part of Material OS."
             color: md.textVariant
             font { family: md.font; pixelSize: 13 }
         }

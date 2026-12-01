@@ -6,7 +6,7 @@
   <group name="General">
     <entry name="launchers" type="StringList">
       <label>Pinned apps (.desktop URLs)</label>
-      <default>preferred://browser,applications:material-files.desktop,applications:org.kde.konsole.desktop,applications:material-settings.desktop</default>
+      <default>preferred://browser,applications:material-files.desktop,applications:org.materialos.terminal.desktop,applications:material-settings.desktop</default>
     </entry>
   </group>
 </kcfg>

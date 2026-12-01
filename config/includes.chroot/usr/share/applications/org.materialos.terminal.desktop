@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Material Terminal
+GenericName=Terminal
+Comment=Use the command line
+Exec=material-terminal
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;
+Keywords=terminal;shell;console;command;prompt;konsole;
+StartupWMClass=org.materialos.terminal
+StartupNotify=true
+Actions=new;tweaks;
+
+[Desktop Action new]
+Name=New window
+Exec=material-terminal
+
+[Desktop Action tweaks]
+Name=Tweaks
+Exec=material-terminal --tweaks

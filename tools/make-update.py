@@ -24,15 +24,18 @@ EXCLUDE = (
     "usr/lib/live/", "usr/lib/material-installer/", "usr/bin/material-installer", "etc/skel/",
     "etc/xdg/autostart/material-installer.desktop", "usr/share/applications/material-installer.desktop",
     "usr/share/material-os/update-signing-key.asc",
+    # not tried yet; KDE's own (restyled by the theme) is used until it is
+    "usr/share/plasma/look-and-feel/org.materialos.desktop/contents/logout/",
 )
 # Packages newer releases need; installed only if missing.
-PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs"]
+PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs",
+            "python3-gi", "gir1.2-gtk-4.0", "gir1.2-vte-3.91", "fonts-jetbrains-mono", "qt6-style-kvantum"]
 
 TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", ".fish", "")
 
 
 def executable(rel):
-    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember")) or (
+    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides")) or (
         rel.startswith("usr/lib/material-") and rel.endswith(("/main.py", "/material-colors.py")))
 
 
@@ -98,6 +101,7 @@ F=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/defaults
 dpkg-divert --quiet --local --rename --add --divert "$F.kde" "$F"
 cp /usr/share/material-os/plasma-shell-defaults "$F"
 /usr/lib/material-os/menu-cleanup
+/usr/lib/material-os/shell-overrides
 /usr/lib/material-os/wifi-remember
 
 # last, so a failed update is tried again

@@ -4,7 +4,8 @@ font=Roboto,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 menuFont=Roboto,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 smallestReadableFont=Roboto,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 toolBarFont=Roboto,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-TerminalApplication=konsole
+TerminalApplication=material-terminal
+TerminalService=org.materialos.terminal.desktop
 
 [KDE]
 LookAndFeelPackage=org.materialos.desktop

@@ -15,6 +15,6 @@ Tile {
     onActivated: {
         root.expanded = false
         run.connectSource("sh -c 'if [ -e /var/lib/waydroid/waydroid.cfg ]; then waydroid show-full-ui; "
-                          + "else konsole --hold -e material-android-setup; fi'")
+                          + "else material-terminal --hold -e material-android-setup; fi'")
     }
 }

@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Material OS project"
+      }
+    ],
+    "Category": "Material You",
+    "Description": "Scalloped Material clock",
+    "Icon": "clock",
+    "Id": "org.materialos.w.analog",
+    "License": "GPL-3.0",
+    "Name": "Material Analog clock",
+    "Version": "1.0",
+    "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Puts our versions of a few Plasma shell files in place. dpkg-divert keeps KDE's as *.kde and package
+# updates go there. Files are only replaced if KDE's original exists. Undo: shell-overrides remove
+S=/usr/share/material-os/shell-overrides
+D=/usr/share/plasma/shells/org.kde.plasma.desktop/contents
+cd "$S" || exit 0
+find . -type f | sed 's#^\./##' | while IFS= read -r f; do
+  if [ "${1:-}" = remove ]; then
+    [ -e "$D/$f.kde" ] && rm -f "$D/$f"
+    dpkg-divert --quiet --local --rename --remove "$D/$f"
+  elif [ -e "$D/$f" ] || [ -e "$D/$f.kde" ]; then
+    dpkg-divert --quiet --local --rename --add --divert "$D/$f.kde" "$D/$f"
+    cp "$f" "$D/$f" && chmod 644 "$D/$f"
+  fi
+done
+exit 0

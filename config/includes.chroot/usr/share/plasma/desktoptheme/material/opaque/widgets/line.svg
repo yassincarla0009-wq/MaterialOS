@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30">
+<style type="text/css" id="current-color-scheme">
+  .ColorScheme-Background { color:#211F26; }
+  .ColorScheme-Text { color:#E6E0E9; }
+  .ColorScheme-Highlight { color:#D0BCFF; }
+</style>
+<rect id="horizontal-line" class="ColorScheme-Text" x="0" y="0" width="20" height="1" style="fill:currentColor;fill-opacity:0.14"/>
+<rect id="vertical-line" class="ColorScheme-Text" x="40" y="0" width="1" height="20" style="fill:currentColor;fill-opacity:0.14"/>
+</svg>

@@ -69,6 +69,13 @@ fonts-noto-color-emoji
 dolphin
 konsole
 firefox-esr
+# Material Terminal (konsole stays as its fallback)
+python3-gi
+gir1.2-gtk-4.0
+gir1.2-vte-3.91
+fonts-jetbrains-mono
+# Material You style for Qt dialogs and file pickers
+qt6-style-kvantum
 
 # --- apps from anywhere: Flatpak with Flathub, and .deb (native)
 flatpak

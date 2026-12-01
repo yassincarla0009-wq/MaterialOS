@@ -1,0 +1,6 @@
+#!/bin/sh
+# Material Terminal. If its engine (GTK 4 + VTE) is missing, Konsole opens instead: there is always a terminal.
+if [ -r /usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib ]; then
+  exec /usr/bin/python3 /usr/lib/material-terminal/main.py "$@"
+fi
+exec konsole "$@"

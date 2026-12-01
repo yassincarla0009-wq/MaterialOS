@@ -179,7 +179,7 @@ class Backend(QObject):
 
     @Slot(str)
     def terminalHere(self, folder):
-        detach(["konsole", "--workdir", folder])
+        detach(["material-terminal", "--workdir", folder])
 
     # ------------------------------------------------------------ file operations
     @Slot(str, str, result=str)

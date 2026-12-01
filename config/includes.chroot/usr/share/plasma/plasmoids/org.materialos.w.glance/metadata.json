@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Material OS project"
+      }
+    ],
+    "Category": "Material You",
+    "Description": "The date, the battery, and what matters now",
+    "Icon": "view-calendar-day",
+    "Id": "org.materialos.w.glance",
+    "License": "GPL-3.0",
+    "Name": "Material At a glance",
+    "Version": "1.0",
+    "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -11,5 +11,7 @@ chmod 755 /usr/lib/material-os/material-colors.py /usr/bin/material-colors \
           /usr/bin/material-settings /usr/lib/material-settings/main.py /usr/lib/material-os/magisk-helper \
           /usr/bin/material-files /usr/lib/material-files/main.py
 
-chmod 755 /usr/lib/material-os/menu-cleanup /usr/lib/material-os/wifi-remember
+chmod 755 /usr/lib/material-os/menu-cleanup /usr/lib/material-os/wifi-remember \
+          /usr/lib/material-os/shell-overrides /usr/bin/material-terminal /usr/lib/material-terminal/main.py
+/usr/lib/material-os/shell-overrides
 /usr/lib/material-os/menu-cleanup

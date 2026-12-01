@@ -9,6 +9,10 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
+import time
+
+import material_kvantum
 
 RADIUS, BORDER, PAD = 16, 5, 28
 HOME = os.path.expanduser("~")
@@ -149,6 +153,55 @@ def once(what):
     return True
 
 
+def have(*paths):
+    return any(os.path.exists(x) for x in paths)
+
+
+def kvantum(p):
+    """Qt dialogs, menus and file pickers. Only if the style is installed; otherwise Breeze stays."""
+    if not have("/usr/lib/x86_64-linux-gnu/qt6/plugins/styles/libkvantum.so"):
+        return
+    d = os.path.join(HOME, ".config/Kvantum")
+    svg_, conf = material_kvantum.theme(p)
+    write(f"{d}/MaterialYou/MaterialYou.svg", svg_)
+    write(f"{d}/MaterialYou/MaterialYou.kvconfig", conf)
+    if once("style"):
+        write(f"{d}/kvantum.kvconfig", "[General]\ntheme=MaterialYou\n")
+        kwrite("kdeglobals", "KDE", "widgetStyle", "kvantum")
+
+
+def terminal():
+    """Material Terminal takes over Konsole's place in the taskbar."""
+    if not have("/usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib"):
+        return
+    if not have(os.path.join(STATE, "applied-terminal-pin")):
+        subprocess.Popen([sys.executable, os.path.realpath(__file__), "pin"], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+PIN = """panels().forEach(function (p) { p.widgets().forEach(function (w) {
+  if (w.type !== "org.materialos.taskbar") return;
+  w.currentConfigGroup = ["General"];
+  var l = String(w.readConfig("launchers") || "");
+  if (l.indexOf("org.kde.konsole.desktop") < 0) return;
+  w.writeConfig("launchers", l.split(",").map(function (x) { return x.replace("org.kde.konsole.desktop", "org.materialos.terminal.desktop"); }));
+  w.reloadConfig();
+}); });"""
+
+
+def pin():
+    """Swap the pinned Konsole for Material Terminal, through Plasma itself (it owns that file while it runs)."""
+    for _ in range(40):
+        time.sleep(3)
+        try:
+            if subprocess.run(["busctl", "--user", "--auto-start=no", "call", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", "s", PIN],
+                              capture_output=True, timeout=20).returncode == 0:
+                once("terminal-pin")
+                return
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+
 def apply(s, mode):
     if not shutil.which("kwriteconfig6"):
         return
@@ -189,5 +242,11 @@ def apply(s, mode):
         kwrite("konsolerc", "MainWindow", "MenuBar", "Disabled")
         kwrite("konsolerc", "MainWindow", "ToolBarsMovable", "Disabled")
 
+    kvantum(p)
+    terminal()
     if once("splash"):
         kwrite("ksplashrc", "KSplash", "Theme", "org.materialos.desktop")
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["pin"]:
+    pin()

@@ -60,7 +60,7 @@ fi
 say "Optional extras (downloaded only if you say yes)"
 note "These use waydroid_script (GPL-3.0): https://github.com/casualsnek/waydroid_script"
 EXTRAS=()
-if ask "Install Magisk (root inside Android, GPL-3.0)?"; then EXTRAS+=(magisk); fi
+note "Root (Magisk) is in Settings > Magisk & root: the official Magisk, checked after installing."
 CPU=$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')
 if [ "$CPU" = "AuthenticAMD" ]; then TRANS=libndk; else TRANS=libhoudini; fi
 note "Most Android apps are built for phone (ARM) chips. ARM translation ($TRANS) lets them run on this PC."

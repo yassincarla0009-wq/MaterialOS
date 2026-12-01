@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Material OS project"
+      }
+    ],
+    "Category": "Material You",
+    "Description": "What's playing, with controls",
+    "Icon": "media-playback-start",
+    "Id": "org.materialos.w.media",
+    "License": "GPL-3.0",
+    "Name": "Material Media",
+    "Version": "1.0",
+    "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

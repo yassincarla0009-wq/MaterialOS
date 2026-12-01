@@ -6,7 +6,20 @@ for app in systemsettings kdesystemsettings org.kde.dolphin fish vim org.kde.drk
   f="/usr/share/applications/$app.desktop"
   [ -f "$f" ] && sed '/^\[Desktop Entry\]/a NoDisplay=true' "$f" > "/usr/local/share/applications/$app.desktop"
 done
+# Konsole stays installed as the fallback. Its drawer entry is hidden and opens Material Terminal, because
+# Ctrl+Alt+T is registered to this entry for everyone.
 f=/usr/share/applications/org.kde.konsole.desktop
-[ -f "$f" ] && sed -e '/^Name\[/d' -e '0,/^Name=.*/s//Name=Material Terminal/' "$f" > /usr/local/share/applications/org.kde.konsole.desktop
+if [ -f "$f" ] && [ -r /usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib ]; then
+  sed -e 's/^Exec=.*/Exec=material-terminal/' -e '/^DBusActivatable=/d' -e '/^\[Desktop Entry\]/a NoDisplay=true' "$f" > /usr/local/share/applications/org.kde.konsole.desktop
+fi
+# KDE launches shortcuts from its own copies: Ctrl+Alt+T, Meta+E and the settings key open the Material apps.
+mkdir -p /usr/local/share/kglobalaccel
+shortcut() {
+  f="/usr/share/kglobalaccel/$1.desktop"
+  [ -f "$f" ] && sed -e "s/^Exec=.*/Exec=$2/" -e '/^DBusActivatable=/d' "$f" > "/usr/local/share/kglobalaccel/$1.desktop"
+}
+[ -r /usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib ] && shortcut org.kde.konsole material-terminal
+shortcut org.kde.dolphin material-files
+shortcut systemsettings material-settings
 update-desktop-database -q /usr/share/applications /usr/local/share/applications 2>/dev/null
 exit 0

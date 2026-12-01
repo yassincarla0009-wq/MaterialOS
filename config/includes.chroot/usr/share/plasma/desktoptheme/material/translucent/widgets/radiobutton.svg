@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="40" viewBox="0 0 240 40">
+<style type="text/css" id="current-color-scheme">
+  .ColorScheme-Background { color:#211F26; }
+  .ColorScheme-Text { color:#E6E0E9; }
+  .ColorScheme-Highlight { color:#D0BCFF; }
+</style>
+<g id="normal"><rect x="0" y="0" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Text" cx="11.0" cy="11.0" r="8.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:0.75"/></g>
+<g id="checked"><rect x="30" y="0" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="41.0" cy="11.0" r="8.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:1"/></g>
+<g id="hover"><rect x="60" y="0" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Text" cx="71.0" cy="11.0" r="9" style="fill:currentColor;fill-opacity:0.1"/></g>
+<g id="focus"><rect x="90" y="0" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="101.0" cy="11.0" r="9.0" style="fill:none;stroke:currentColor;stroke-width:2;stroke-opacity:0.9"/></g>
+<g id="symbol"><rect x="120" y="0" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Highlight" cx="131.0" cy="11.0" r="5" style="fill:currentColor;fill-opacity:1"/></g>
+<g id="shadow"><rect x="150" y="0" width="22" height="22" style="fill:#000;fill-opacity:0"/><circle class="ColorScheme-Text" cx="161.0" cy="11.0" r="9" style="fill:currentColor;fill-opacity:0"/></g>
+<rect id="hint-size" x="180" y="0" width="22" height="22" style="fill:none"/>
+</svg>

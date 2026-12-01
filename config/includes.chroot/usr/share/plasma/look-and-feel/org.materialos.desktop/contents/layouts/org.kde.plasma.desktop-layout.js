@@ -16,7 +16,7 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:firefox-esr.desktop",
     "applications:material-files.desktop",
-    "applications:org.kde.konsole.desktop",
+    "applications:org.materialos.terminal.desktop",
     "applications:material-settings.desktop"
 ]);
 
