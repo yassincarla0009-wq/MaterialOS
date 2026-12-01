@@ -104,6 +104,12 @@ cp /usr/share/material-os/plasma-shell-defaults "$F"
 /usr/lib/material-os/shell-overrides
 /usr/lib/material-os/wifi-remember
 
+# Magisk installed by update 4: the same placeholder, without reinstalling (modules and root grants stay)
+M=/var/lib/waydroid/overlay/system/etc/init/magisk/material-magisk.sh
+if [ -f "$M" ] && ! grep -q 'device/preinit' "$M"; then
+  sed -i '/magisk --preinit-device$/a\  [ -b $MAGISKTMP/.magisk/device/preinit ] || mknod -m 000 $MAGISKTMP/.magisk/device/preinit b 120 0' "$M"
+fi
+
 # last, so a failed update is tried again
 echo "$SERIAL" > "$STATE/update-serial"
 echo "  log out and back in to see desktop changes"

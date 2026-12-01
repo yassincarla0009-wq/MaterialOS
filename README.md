@@ -33,7 +33,7 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 | Wi-Fi, fish as the default shell | Included, not tested yet |
 | Curved window frames, Material Update app, remembered Wi-Fi password, KDE wallet off (updates 2 and 3) | Tested in a VM with a virtual Wi-Fi card, by updating the 2026-11-30 ISO; not on real hardware |
 | Update system | Tested against the built system (`tools/test-update.sh`) |
-| Magisk in Waydroid (installer rewritten in update 4) | **Not tested.** The installer checks root inside Android itself and says so if it doesn't work |
+| Magisk in Waydroid (installer rewritten in update 4) | Root reported working on a real laptop. Only tried on one machine; modules aren't tested. The installer checks root itself and says so if it doesn't work |
 | Material Terminal, widgets and their picker, dialog and menu style (update 4) | Run in a VM. Typing into the Weather and Note widgets, the lock screen's new look and real hardware aren't tested |
 | **Installer** | Replaced an Ubuntu on a UEFI disk *image*, leaving the other partitions byte-for-byte the same (`tools/test-install-vhdx.sh`). **Never run on a real disk, and the result hasn't been booted. Erase, shrink and legacy BIOS installs are untested. Back up first.** |
 

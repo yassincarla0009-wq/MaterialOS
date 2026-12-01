@@ -2,7 +2,7 @@
 # App drawer: hide the KDE/tool entries Material OS replaces, and call the terminal "Material Terminal".
 # Copies in /usr/local win over /usr/share and survive package updates; nothing is uninstalled.
 mkdir -p /usr/local/share/applications
-for app in systemsettings kdesystemsettings org.kde.dolphin fish vim org.kde.drkonqi.coredump.gui org.kde.plasma.emojier; do
+for app in systemsettings kdesystemsettings org.kde.dolphin fish vim org.kde.drkonqi.coredump.gui org.kde.plasma.emojier kvantummanager; do
   f="/usr/share/applications/$app.desktop"
   [ -f "$f" ] && sed '/^\[Desktop Entry\]/a NoDisplay=true' "$f" > "/usr/local/share/applications/$app.desktop"
 done

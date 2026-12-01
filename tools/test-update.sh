@@ -67,6 +67,10 @@ yes_ "closing the window doesn't stop an update" '[ -e "$R/FINISHED" ]'
 rm -rf "$R/usr/lib/material-files"; echo "old" > "$R/usr/lib/material-settings/main.py"
 before=$(stat -c '%a %u' "$R/usr" "$R/etc" "$R/usr/bin" | tr '\n' ' ')
 keysum=$(sha256sum < "$R/usr/share/material-os/update-signing-key.asc")
+# a system that has update 4's Magisk and Kvantum
+MG=$R/var/lib/waydroid/overlay/system/etc/init/magisk; mkdir -p "$MG"
+printf '  MAKEDEV=1 $MAGISKTMP/magisk --preinit-device\n  $MAGISKTMP/magisk --post-fs-data\n' > "$MG/material-magisk.sh"; chmod 755 "$MG/material-magisk.sh"
+printf '[Desktop Entry]\nName=Kvantum Manager\nExec=kvantummanager\n' > "$R/usr/share/applications/kvantummanager.desktop"
 cp "$SRC/update.sh" "$T/www/update.sh"; sign "$FPR"; V=$(tr -d '[:space:]' < "$SRC/version")
 run; check "the real update.sh installs" 0 "update $V installed"
 yes_ "missing app restored"                  '[ -s "$R/usr/lib/material-files/Main.qml" ]'
@@ -80,6 +84,8 @@ yes_ "lock screen files are still KDE's"     '[ ! -e "$C/lockscreen/LockScreenUi
 yes_ "Material Terminal runnable, Konsole kept" '[ -x "$R/usr/bin/material-terminal" ] && [ -x "$R/usr/bin/konsole" ]'
 yes_ "without its engine the terminal is Konsole" '[ -e "$R/usr/lib/x86_64-linux-gnu/girepository-1.0/Vte-3.91.typelib" ] || ! grep -q material-terminal "$R/usr/local/share/kglobalaccel/org.kde.konsole.desktop" 2>/dev/null'
 yes_ "nine Material widgets"                 '[ "$(ls -d "$R"/usr/share/plasma/plasmoids/org.materialos.w.*/contents/ui/main.qml | wc -l)" = 9 ]'
+yes_ "installed Magisk got the placeholder once" '[ "$(grep -c "mknod -m 000" "$MG/material-magisk.sh")" = 1 ] && [ "$(wc -l < "$MG/material-magisk.sh")" = 3 ] && [ -x "$MG/material-magisk.sh" ]'
+yes_ "Kvantum Manager hidden, not removed"   'grep -q NoDisplay=true "$R/usr/local/share/applications/kvantummanager.desktop" && [ -e "$R/usr/share/applications/kvantummanager.desktop" ]'
 yes_ "the updater updated itself"            'cmp -s "$R/usr/bin/material-update" "$SRC/config/includes.chroot/usr/bin/material-update"'
 yes_ "system folders' permissions unchanged" '[ "$(stat -c "%a %u" "$R/usr" "$R/etc" "$R/usr/bin" | tr "\n" " ")" = "$before" ]'
 yes_ "trusted key untouched"                 '[ "$(sha256sum < "$R/usr/share/material-os/update-signing-key.asc")" = "$keysum" ]'

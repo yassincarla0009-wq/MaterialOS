@@ -176,6 +176,10 @@ post-fs-data)
   done
   chmod 755 $MAGISKBIN $MAGISKBIN/*
   MAKEDEV=1 $MAGISKTMP/magisk --preinit-device
+  # Waydroid has no partitions, so Magisk finds none to keep early module rules on and its app asks for a
+  # "reflash" that can't help. A placeholder answers that check. Block 120:0 is reserved for experiments and
+  # belongs to no driver: it leads to no disk, and nobody may open it.
+  [ -b $MAGISKTMP/.magisk/device/preinit ] || mknod -m 000 $MAGISKTMP/.magisk/device/preinit b 120 0
   if [ -d /sys/fs/selinux ] && [ -e /sys/fs/selinux/policy ]; then
     if [ -f /vendor/etc/selinux/precompiled_sepolicy ]; then
       $MAGISKTMP/magiskpolicy --load /vendor/etc/selinux/precompiled_sepolicy --live --magisk
