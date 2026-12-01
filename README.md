@@ -29,10 +29,11 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 | Boot menu | Checked in UEFI and legacy BIOS virtual machines |
 | Secure Boot, legacy BIOS boot of the full system | Not tested yet |
 | Shell, Settings | Run in a virtual machine |
-| Files | Loads without errors; not yet tested in the full desktop |
+| Files | Opens folders and USB drives (exFAT, NTFS, FAT32) in a virtual machine |
+| Wi-Fi, fish as the default shell | Included, not tested yet |
 | Update system | Tested against the built system (`tools/test-update.sh`) |
 | Magisk in Waydroid | Installs; root inside Android not confirmed yet |
-| **Installer** | **Not tested on a real disk. It can erase data — back up first, or only use "Try".** |
+| **Installer** | Replaced an Ubuntu on a UEFI disk *image*, leaving the other partitions byte-for-byte the same (`tools/test-install-vhdx.sh`). **Never run on a real disk, and the result hasn't been booted. Erase, shrink and legacy BIOS installs are untested. Back up first.** |
 
 On the live USB the user has no password and admin actions don't ask for one. Installed systems do.
 

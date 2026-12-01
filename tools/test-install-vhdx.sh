@@ -5,6 +5,7 @@
 # device of its own image. os-prober is replaced by a stand-in, so no other disk is even looked at.
 #   sudo bash tools/test-install-vhdx.sh       needs a built ISO
 set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin      # no Windows folders
 grep -qi microsoft /proc/version || { echo "this test only runs inside WSL"; exit 1; }
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 B="$SRC/config/includes.chroot/usr/lib/material-installer"
@@ -42,6 +43,17 @@ echo win > "$D/m/EFI/Microsoft/Boot/bootmgfw.efi"; echo ubu > "$D/m/EFI/ubuntu/g
 mount "${LOOP}p2" "$D/m" -t ntfs-3g; head -c 200M /dev/urandom > "$D/m/windows.bin"; umount "$D/m"
 mount "${LOOP}p4" "$D/m"; head -c 200M /dev/urandom > "$D/m/photos.bin"; umount "$D/m"
 
+# a real Ubuntu 22.04 LTS on the partition that gets replaced (downloaded once, signature-checked)
+U=/root/mos-ubuntu-jammy.tar
+if [ ! -s "$U" ]; then
+  rm -rf /root/mos-ubuntu-jammy
+  debootstrap --variant=minbase --keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg jammy /root/mos-ubuntu-jammy \
+    http://archive.ubuntu.com/ubuntu > "$D/debootstrap.log" 2>&1 || { tail -3 "$D/debootstrap.log"; echo "couldn't get Ubuntu"; exit 1; }
+  tar -C /root/mos-ubuntu-jammy --one-file-system -cf "$U" . && rm -rf /root/mos-ubuntu-jammy
+fi
+mount "${LOOP}p3" "$D/m"; tar -C "$D/m" -xf "$U"; echo "old user's file" > "$D/m/home/old.txt"
+echo "on the disk before: $(. "$D/m/etc/os-release"; echo "$PRETTY_NAME")"; umount "$D/m"
+
 pass=0; fail=0
 t() { if eval "$2"; then echo "PASS  $1"; pass=$((pass+1)); else echo "FAIL  $1"; fail=$((fail+1)); fi; }
 h() { sha256sum < "$1" | cut -d' ' -f1; }
@@ -76,9 +88,13 @@ for l in open(sys.argv[1]):
     if "error" in m: print(m["error"], "|", m.get("detail","")[-900:])' "$D/out.jsonl")"; }
 state() { sfdisk -d "$LOOP"; for i in 1 2 3 4; do blkid -p -o export "${LOOP}p$i" | grep -E "UUID|TYPE"; done; h "${LOOP}p1"; h "${LOOP}p4"; h "${LOOP}p2"; }
 S0="$(state)"
-refused() { go; t "refused, disk unchanged: $1" '[ $rc != 0 ] && printf "%s" "$err" | grep -q "$2" && [ "$(state)" = "$S0" ]'; [ $rc != 0 ] && printf '%s' "$err" | grep -q "$2" || echo "        got: $err $(tail -2 "$D/err.txt")"; }
+refused() { WANT="$2"; go; now="$(state)"; said=no; printf '%s' "$err" | grep -q "$WANT" && said=yes
+            t "refused, disk unchanged: $1" '[ $rc != 0 ] && [ $said = yes ] && [ "$now" = "$S0" ]'
+            [ $rc != 0 ] && [ $said = yes ] && [ "$now" = "$S0" ] || { echo "        exit $rc, said: $err"; tail -2 "$D/err.txt"; diff <(echo "$S0") <(echo "$now") | head -6; }; }
 U1='{"dev":"'$LOOP'p1","mount":"/boot/efi","format":false}'; U3='{"dev":"'$LOOP'p3","mount":"/","format":true}'
 echo "== bad plans must change nothing"
+t "this check notices a single changed byte" '[ "$(state)" = "$S0" ] && { printf X | dd of=${LOOP}p4 bs=1 seek=900000000 conv=notrunc status=none; sync; [ "$(state)" != "$S0" ]; }'
+S0="$(state)"
 plan '{"deletes":["'$LOOP'p4"],"creates":[],"uses":['"$U1"']}' > "$D/plan.json";        refused "deletes a partition but has no /" "choose a partition"
 plan '{"deletes":[],"creates":[],"uses":['"$U3"']}' > "$D/plan.json";                    refused "no EFI partition chosen" "EFI partition"
 plan '{"deletes":[],"creates":[],"uses":[{"dev":"'$LOOP'p1","mount":"/boot/efi","format":true},'"$U3"']}' > "$D/plan.json"; refused "would format Windows' EFI partition" "another system"
@@ -104,8 +120,11 @@ t "Windows', Ubuntu's and the fallback boot files kept" '[ "$(cat "$D/m/EFI/Micr
 t "Material OS boot files written (shim + signed GRUB)" '[ -s "$D/m/EFI/debian/shimx64.efi" ] && [ -s "$D/m/EFI/debian/grubx64.efi" ] && [ -s "$D/m/EFI/debian/grub.cfg" ]'
 umount "$D/m"
 mount -o ro "${LOOP}p3" "$D/m"
+t "Ubuntu is gone" '! grep -qi ubuntu "$D/m/etc/os-release" && [ ! -e "$D/m/home/old.txt" ]'
 t "it is Material OS" 'grep -qx ID=materialos "$D/m/etc/os-release"'
 t "your account exists, with a password and sudo" 'grep -q "^tester:\\\$" "$D/m/etc/shadow" && grep -E "^sudo:" "$D/m/etc/group" | grep -q tester'
+t "your shell is fish, root's is bash" 'grep -E "^tester:.*:/usr/bin/fish$" "$D/m/etc/passwd" >/dev/null && grep -E "^root:.*:/bin/bash$" "$D/m/etc/passwd" >/dev/null'
+t "Wi-Fi support survived the cleanup" 'chroot "$D/m" dpkg -l wpasupplicant firmware-realtek firmware-atheros udisks2 fish 2>/dev/null | grep -c ^ii | grep -qx 5'
 t "no live user, no passwordless admin rule" '! grep -q "^material:" "$D/m/etc/passwd" && [ ! -e "$D/m/etc/polkit-1/rules.d/49-material-live.rules" ] && ! grep -rqs NOPASSWD "$D/m/etc/sudoers" "$D/m/etc/sudoers.d"'
 t "live packages and installer removed" '! chroot "$D/m" dpkg -l live-boot live-config 2>/dev/null | grep -q ^ii && [ ! -e "$D/m/usr/lib/material-installer" ]'
 t "Settings, Files and the desktop survived that cleanup" '[ -e "$D/m/usr/lib/material-settings/main.py" ] && chroot "$D/m" dpkg -l python3-pyside6.qtquick plasma-desktop sddm kwin-wayland network-manager 2>/dev/null | grep -c ^ii | grep -qx 5'
@@ -115,5 +134,6 @@ t "boot menu points at the new system" 'grep -q "root=UUID=$(blkid -s UUID -o va
 t "old EFI files backed up" '[ -e "$D/m/var/backups/material-os-install/EFI/ubuntu/grubx64.efi" ]'
 t "fstab right" '[ "$(grep -c ^UUID= "$D/m/etc/fstab")" = 2 ]'
 umount "$D/m"
+cp "$D/out.jsonl" "$SRC/logs/install-vhdx.jsonl"; cp "$D/err.txt" "$SRC/logs/install-vhdx.err"
 echo; echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]
