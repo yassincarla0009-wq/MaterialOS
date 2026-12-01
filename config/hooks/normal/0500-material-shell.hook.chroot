@@ -12,6 +12,7 @@ chmod 755 /usr/lib/material-os/material-colors.py /usr/bin/material-colors \
           /usr/bin/material-files /usr/lib/material-files/main.py
 
 chmod 755 /usr/lib/material-os/menu-cleanup /usr/lib/material-os/wifi-remember \
-          /usr/lib/material-os/shell-overrides /usr/bin/material-terminal /usr/lib/material-terminal/main.py
+          /usr/lib/material-os/update-notify /usr/lib/material-os/shell-overrides /usr/bin/material-terminal /usr/lib/material-terminal/main.py
 /usr/lib/material-os/shell-overrides
 /usr/lib/material-os/menu-cleanup
+systemctl --global enable material-update-check.timer || true

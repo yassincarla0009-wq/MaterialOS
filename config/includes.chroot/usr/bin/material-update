@@ -7,21 +7,32 @@
 #   - the signed file says it is a Material OS update ("# material-os-update: N" on line 2). The key
 #     also signs another project's updates; without this, one of those would be accepted here.
 #   - N is newer than what is installed (an old signed update can't be replayed)
+#
+# Which version: the newest commit is asked for first, then both files are downloaded from exactly that
+# commit. (GitHub's "main" address can lag behind, or pair a new update.sh with an old signature.) None of
+# that is trusted: only the signature and the number decide.
+#
+#   material-update            update everything (asks for your password)
+#   material-update --check    only look, as yourself, changing nothing. Prints "new N" or "current N"
 # Exit: 0 all good, 1 something failed, 2 an update was refused.
 set -u
 
-REPO="https://raw.githubusercontent.com/yassincarla0009-wq/MaterialOS/main"
+REPO="https://raw.githubusercontent.com/yassincarla0009-wq/MaterialOS"
+REFS="https://github.com/yassincarla0009-wq/MaterialOS/info/refs?service=git-upload-pack"
+PROTO="=https"
+MAX=52428800
 KEY=/usr/share/material-os/update-signing-key.asc
 FINGERPRINT=2273F31D5B379E07C1BECC915F0351138AFFD8A4
 SERIAL_FILE=/var/lib/material-os/update-serial
 
-if [ "$(id -u)" != 0 ]; then
+CHECK=; [ "${1:-}" = --check ] && CHECK=1
+if [ "$(id -u)" != 0 ] && [ -z "$CHECK" ]; then
   exec pkexec "$0" "$@"
 fi
 
 # Started from a window (no terminal): do the work in its own session and just follow its log, so closing
 # the window can't kill apt halfway through.
-if [ "${1:-}" != --worker ] && [ ! -t 1 ]; then
+if [ -z "$CHECK" ] && [ "${1:-}" != --worker ] && [ ! -t 1 ]; then
   log="$(mktemp /var/log/material-update.XXXXXX)" && chmod 644 "$log" || exit 1
   setsid "$0" --worker < /dev/null > "$log" 2>&1 &
   worker=$!
@@ -30,8 +41,10 @@ if [ "${1:-}" != --worker ] && [ ! -t 1 ]; then
   mv -f "$log" /var/log/material-update.log
   exit "$rc"
 fi
-exec 9> /run/material-update.lock
-flock -n 9 || { echo "  ! Material Update is already running"; exit 1; }
+if [ -z "$CHECK" ]; then
+  exec 9> /run/material-update.lock
+  flock -n 9 || { echo "  ! Material Update is already running"; exit 1; }
+fi
 
 step()   { printf '\n\033[1;35m●\033[0m \033[1m%s\033[0m\n' "$*"; }
 ok()     { printf '  \033[32m✓\033[0m %s\n' "$*"; }
@@ -39,6 +52,7 @@ warn()   { printf '  \033[33m!\033[0m %s\n' "$*"; failed=1; }
 refuse() { printf '  \033[31m✗ UPDATE REFUSED: %s\033[0m\n  Nothing from it was run.\n' "$*"; exit 2; }
 failed=0
 
+if [ -z "$CHECK" ]; then
 step "Updating system packages"
 if apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade -y; then
   ok "system packages are up to date"
@@ -48,19 +62,25 @@ fi
 
 step "Updating Flatpak apps"
 if flatpak update -y --noninteractive; then ok "Flatpak apps are up to date"; else warn "Flatpak update had a problem"; fi
+fi
 
-step "Checking for Material OS updates"
-tmp="$(mktemp -d)"
+[ -n "$CHECK" ] || step "Checking for Material OS updates"
+tmp="$(mktemp -d)" || exit 1
 trap 'rm -rf "$tmp"' EXIT
 
 # prints the HTTP status; 000 means the server couldn't be reached
-fetch() { curl -sSL -m 120 -o "$tmp/$1" -w '%{http_code}' "$REPO/$1" 2>/dev/null; }
+fetch() { curl -sS --proto "$PROTO" --tlsv1.2 -m 120 --max-filesize "$MAX" -o "$tmp/$1" -w '%{http_code}' "$REPO/$ref/$1" 2>/dev/null; }
+ref="$(curl -sS --proto "$PROTO" --tlsv1.2 -m 30 --max-filesize 5000000 "$REFS" 2>/dev/null | tr '\0' '\n' \
+       | sed -n 's/^[0-9a-f]\{4\}\([0-9a-f]\{40\}\) refs\/heads\/main$/\1/p' | head -n 1)"
+[ -n "$ref" ] || ref=main
 code="$(fetch update.sh)"
 sig_code="$(fetch update.sh.sig)"
 if [ "$code" = 404 ] || [ "$sig_code" = 404 ]; then
+  [ -z "$CHECK" ] || exit 0
   ok "no signed Material OS update is published right now"
   exit "$failed"
 elif [ "$code" != 200 ] || [ "$sig_code" != 200 ]; then
+  [ -z "$CHECK" ] || exit 1
   warn "couldn't reach the update server (HTTP $code/$sig_code) — try again later"
   exit 1
 fi
@@ -74,6 +94,10 @@ serial="$(sed -n '2s/^# material-os-update: \([0-9]\{1,9\}\)$/\1/p' "$tmp/update
 [ -n "$serial" ] || refuse "it is signed, but it isn't a Material OS update"
 current="$(cat "$SERIAL_FILE" 2>/dev/null)"
 case "$current" in ''|*[!0-9]*) current=0 ;; esac
+if [ -n "$CHECK" ]; then
+  [ "$serial" -gt "$current" ] && echo "new $serial" || echo "current $current"
+  exit 0
+fi
 if [ "$serial" -lt "$current" ]; then
   refuse "it is older (update $serial) than what is installed (update $current)"
 elif [ "$serial" -eq "$current" ]; then

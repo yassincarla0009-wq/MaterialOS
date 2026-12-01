@@ -1,0 +1,11 @@
+#!/bin/sh
+# Run by material-update-check.timer in your session: is there a newer signed update? Looks only, as you,
+# without root; it never installs anything. Tells you once per update.
+new=$(/usr/bin/material-update --check 2>/dev/null | sed -n 's/^new \([0-9]\{1,9\}\)$/\1/p')
+[ -n "$new" ] || exit 0
+seen="${XDG_CONFIG_HOME:-$HOME/.config}/material-os/update-notified"
+[ "$(cat "$seen" 2>/dev/null)" = "$new" ] && exit 0
+busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify \
+  'susssasa{sv}i' 'Material Update' 0 system-software-update "Update $new is ready" \
+  'It is signed and verified. Open Material Update to install it.' 0 0 0 >/dev/null 2>&1 || exit 0
+mkdir -p "$(dirname "$seen")" && echo "$new" > "$seen"

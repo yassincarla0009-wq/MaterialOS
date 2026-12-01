@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for a signed Material OS update a few times a day
+
+[Timer]
+OnStartupSec=4min
+OnUnitActiveSec=8h
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

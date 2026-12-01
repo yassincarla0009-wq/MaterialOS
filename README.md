@@ -70,6 +70,11 @@ Signing key   2273 F31D 5B37 9E07 C1BE  CC91 5F03 5113 8AFF D8A4
 The OS files are embedded in `update.sh`, so the signature covers everything it installs. The files it
 replaces are saved in `/var/lib/material-os/before-N.tar.gz`.
 
+Since update 6 both files are fetched from one exact commit (GitHub's `main` address can lag behind, or mix an old
+signature with a new update), over HTTPS only. If an update fails while it is replacing files, the old files are put
+back. A few times a day `material-update --check` looks for a new one: as you, without root, and it never installs
+anything. It tells you once. Turn it off with `systemctl --user mask material-update-check.timer`.
+
 ### Publishing an update
 
 1. Change files in `config/includes.chroot`, then raise the number in `version`

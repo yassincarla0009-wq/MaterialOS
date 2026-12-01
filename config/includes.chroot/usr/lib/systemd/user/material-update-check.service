@@ -1,0 +1,6 @@
+[Unit]
+Description=Look for a signed Material OS update
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/material-os/update-notify
