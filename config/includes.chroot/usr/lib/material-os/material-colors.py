@@ -17,6 +17,9 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+sys.dont_write_bytecode = True
+
 # ------------------------------------------------------------------ color math (sRGB <-> CIELAB)
 D65 = (0.95047, 1.0, 1.08883)
 
@@ -247,6 +250,12 @@ def main():
     s = scheme(seed)
     s["mode"] = mode
     s["source"] = source
+    if a.apply:
+        try:                                # window frames, terminal, startup screen
+            import material_desktop
+            material_desktop.apply(s, mode)
+        except Exception as e:              # decoration must never keep someone from their desktop
+            print("material-colors:", e, file=sys.stderr)
     if a.if_changed and cfg_old.get("seed") == s["seed"] and cfg_old.get("mode") == mode:
         return 0
     os.makedirs(os.path.dirname(a.out), exist_ok=True)

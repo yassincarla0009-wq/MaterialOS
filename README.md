@@ -31,6 +31,7 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 | Shell, Settings | Run in a virtual machine |
 | Files | Opens folders and USB drives (exFAT, NTFS, FAT32) in a virtual machine |
 | Wi-Fi, fish as the default shell | Included, not tested yet |
+| Curved window frames, Material Update app, remembered Wi-Fi password (update 2) | Tested in a VM with a virtual Wi-Fi card, by updating the 2026-11-30 ISO; not on real hardware |
 | Update system | Tested against the built system (`tools/test-update.sh`) |
 | Magisk in Waydroid | Installs; root inside Android not confirmed yet |
 | **Installer** | Replaced an Ubuntu on a UEFI disk *image*, leaving the other partitions byte-for-byte the same (`tools/test-install-vhdx.sh`). **Never run on a real disk, and the result hasn't been booted. Erase, shrink and legacy BIOS installs are untested. Back up first.** |

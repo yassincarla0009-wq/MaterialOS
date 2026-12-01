@@ -56,6 +56,13 @@ yes_ "none of those ran anything" '[ ! -e "$RAN" ]'
 marker 5 'exit 7'; sign "$FPR";                                          run; check "a failing update is reported" 1 "failed"
 yes_ "a failed update isn't recorded as installed" '[ ! -e "$SER" ]'
 
+# a window that is closed mid-update must not stop it
+marker 6 'echo started; sleep 4; touch /FINISHED'; sign "$FPR"
+env -i PATH=/stub:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C chroot "$R" /usr/bin/mu-test 2>&1 | grep -m1 started > /dev/null
+pkill -9 -f '^tail -n .1 -f --pid=.*material-update' 2>/dev/null
+sleep 7
+yes_ "closing the window doesn't stop an update" '[ -e "$R/FINISHED" ]'
+
 # the real update.sh, on a system missing one of our apps and with an outdated file
 rm -rf "$R/usr/lib/material-files"; echo "old" > "$R/usr/lib/material-settings/main.py"
 before=$(stat -c '%a %u' "$R/usr" "$R/etc" "$R/usr/bin" | tr '\n' ' ')
@@ -65,6 +72,7 @@ run; check "the real update.sh installs" 0 "update $V installed"
 yes_ "missing app restored"                  '[ -s "$R/usr/lib/material-files/Main.qml" ]'
 yes_ "outdated file replaced"                'grep -q "Material Settings" "$R/usr/lib/material-settings/main.py"'
 yes_ "files owned by root, commands runnable" '[ "$(stat -c "%u %a" "$R/usr/bin/material-files")" = "0 755" ] && [ -x "$R/usr/lib/material-os/magisk-helper" ]'
+yes_ "Wi-Fi passwords setting installed"   'grep -qx "SystemConnectionsByDefault=true" "$R/etc/xdg/plasma-nm"'
 yes_ "the updater updated itself"            'cmp -s "$R/usr/bin/material-update" "$SRC/config/includes.chroot/usr/bin/material-update"'
 yes_ "system folders' permissions unchanged" '[ "$(stat -c "%a %u" "$R/usr" "$R/etc" "$R/usr/bin" | tr "\n" " ")" = "$before" ]'
 yes_ "trusted key untouched"                 '[ "$(sha256sum < "$R/usr/share/material-os/update-signing-key.asc")" = "$keysum" ]'

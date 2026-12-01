@@ -321,6 +321,11 @@ class Backend(QObject):
                            "gapps": gapps, "magisk": magisk,
                            "armTranslation": "libndk" if cpu == "AuthenticAMD" else "libhoudini"})
 
+    @Slot()
+    def update(self):
+        """Material Update, through pkexec (asks for your password)."""
+        self.runTask("update", ["pkexec", "/usr/bin/material-update"])
+
     @Slot(str)
     def magisk(self, action):
         """install | remove — through pkexec (asks for your password)."""

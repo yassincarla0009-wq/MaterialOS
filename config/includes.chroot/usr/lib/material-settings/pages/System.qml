@@ -56,7 +56,7 @@ ColumnLayout {
             title: "Material Update"
             subtitle: "System, apps and Material OS fixes (signed). Asks for your password."
             iconFill: md.primaryContainer; iconInk: md.primaryContainerText
-            MButton { text: "Check now"; onClicked: backend.launch("konsole --hold -e material-update") }
+            MButton { text: "Check now"; onClicked: app.page = "update" }
         }
     }
 

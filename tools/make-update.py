@@ -32,7 +32,7 @@ TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".
 
 
 def executable(rel):
-    return rel.startswith("usr/bin/") or rel.endswith("/magisk-helper") or (
+    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember")) or (
         rel.startswith("usr/lib/material-") and rel.endswith(("/main.py", "/material-colors.py")))
 
 
@@ -97,13 +97,8 @@ echo "  installed $(wc -l < "$work/list") files"
 F=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/defaults
 dpkg-divert --quiet --local --rename --add --divert "$F.kde" "$F"
 cp /usr/share/material-os/plasma-shell-defaults "$F"
-mkdir -p /usr/local/share/applications
-for app in systemsettings org.kde.dolphin; do
-  if [ -f "/usr/share/applications/$app.desktop" ]; then
-    sed '/^\[Desktop Entry\]/a NoDisplay=true' "/usr/share/applications/$app.desktop" > "/usr/local/share/applications/$app.desktop"
-  fi
-done
-update-desktop-database -q /usr/share/applications /usr/local/share/applications 2>/dev/null || true
+/usr/lib/material-os/menu-cleanup
+/usr/lib/material-os/wifi-remember
 
 # last, so a failed update is tried again
 echo "$SERIAL" > "$STATE/update-serial"

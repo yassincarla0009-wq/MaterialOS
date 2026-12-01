@@ -2,7 +2,7 @@
 Type=Application
 Name=Material Update
 Comment=Update Material OS, your apps and Flatpaks
-Exec=konsole --hold -e /usr/bin/material-update
+Exec=material-settings --standalone update
 Icon=system-software-update
 Categories=System;Settings;
 Keywords=update;upgrade;software;

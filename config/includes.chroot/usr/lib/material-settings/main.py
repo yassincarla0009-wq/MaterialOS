@@ -30,8 +30,10 @@ def main():
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Settings")
     app.setOrganizationName("Material OS")
-    app.setDesktopFileName("magisk-installer" if standalone and page == "magisk" else "material-settings")
-    app.setWindowIcon(QIcon.fromTheme("security-medium" if standalone and page == "magisk" else "preferences-system"))
+    own = {"magisk": ("magisk-installer", "security-medium"), "update": ("material-update", "system-software-update")}
+    desktop, icon = own.get(page, ("", "")) if standalone and page in own else ("material-settings", "preferences-system")
+    app.setDesktopFileName(desktop)
+    app.setWindowIcon(QIcon.fromTheme(icon))
     app.setFont(QFont("Roboto", 11))
 
     backend = Backend()

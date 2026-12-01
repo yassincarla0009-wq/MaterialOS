@@ -1,0 +1,13 @@
+#!/bin/sh
+# Networks saved before update 2 keep their password in a wallet that never unlocks (psk-flags 1).
+# Let NetworkManager keep it instead; the password is asked one last time. Networks set to
+# "ask every time" (2) stay that way, and who may use a network (permissions) isn't changed.
+command -v nmcli >/dev/null 2>&1 || exit 0
+nmcli -t -f UUID,TYPE connection show 2>/dev/null | while IFS=: read -r uuid type; do
+  case "$type" in 802-11-wireless|wifi) ;; *) continue ;; esac
+  case "$(nmcli -g 802-11-wireless-security.psk-flags connection show uuid "$uuid" 2>/dev/null)" in
+    1|1\ *) nmcli connection modify uuid "$uuid" 802-11-wireless-security.psk-flags 0 \
+             && echo "  a saved Wi-Fi network will ask for its password one last time" ;;
+  esac
+done
+exit 0

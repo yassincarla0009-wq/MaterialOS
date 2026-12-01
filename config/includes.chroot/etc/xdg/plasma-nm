@@ -1,0 +1,4 @@
+# Wi-Fi passwords are kept by NetworkManager (root-only files), not in KWallet: nothing unlocks the wallet
+# at login, so Plasma would ask for the Wi-Fi password again on every boot.
+[General]
+SystemConnectionsByDefault=true

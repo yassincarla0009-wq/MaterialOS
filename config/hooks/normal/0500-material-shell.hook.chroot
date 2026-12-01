@@ -11,14 +11,5 @@ chmod 755 /usr/lib/material-os/material-colors.py /usr/bin/material-colors \
           /usr/bin/material-settings /usr/lib/material-settings/main.py /usr/lib/material-os/magisk-helper \
           /usr/bin/material-files /usr/lib/material-files/main.py
 
-# Material Settings and Material Files replace KDE's System Settings and Dolphin in the app drawer.
-# KDE's stay installed (Settings opens KDE's as "Advanced settings"); /usr/local copies with
-# NoDisplay=true hide them from menus and survive package updates (XDG reads /usr/local/share first).
-mkdir -p /usr/local/share/applications
-for app in systemsettings org.kde.dolphin; do
-  if [ -f "/usr/share/applications/$app.desktop" ]; then
-    sed '/^\[Desktop Entry\]/a NoDisplay=true' "/usr/share/applications/$app.desktop" \
-      > "/usr/local/share/applications/$app.desktop"
-  fi
-done
-update-desktop-database -q /usr/share/applications /usr/local/share/applications 2>/dev/null || true
+chmod 755 /usr/lib/material-os/menu-cleanup /usr/lib/material-os/wifi-remember
+/usr/lib/material-os/menu-cleanup
