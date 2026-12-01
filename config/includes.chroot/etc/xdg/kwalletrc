@@ -1,0 +1,6 @@
+# KDE's password wallet is off: nothing unlocks it at login, so it only ever showed popups.
+# Wallet files people already have are not deleted. To turn it on for yourself:
+#   kwriteconfig6 --file kwalletrc --group Wallet --key Enabled true      then log in again
+[Wallet]
+Enabled=false
+First Use=false

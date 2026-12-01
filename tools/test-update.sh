@@ -73,6 +73,7 @@ yes_ "missing app restored"                  '[ -s "$R/usr/lib/material-files/Ma
 yes_ "outdated file replaced"                'grep -q "Material Settings" "$R/usr/lib/material-settings/main.py"'
 yes_ "files owned by root, commands runnable" '[ "$(stat -c "%u %a" "$R/usr/bin/material-files")" = "0 755" ] && [ -x "$R/usr/lib/material-os/magisk-helper" ]'
 yes_ "Wi-Fi passwords setting installed"   'grep -qx "SystemConnectionsByDefault=true" "$R/etc/xdg/plasma-nm"'
+yes_ "KDE wallet off by default"            'grep -qx "Enabled=false" "$R/etc/xdg/kwalletrc"'
 yes_ "the updater updated itself"            'cmp -s "$R/usr/bin/material-update" "$SRC/config/includes.chroot/usr/bin/material-update"'
 yes_ "system folders' permissions unchanged" '[ "$(stat -c "%a %u" "$R/usr" "$R/etc" "$R/usr/bin" | tr "\n" " ")" = "$before" ]'
 yes_ "trusted key untouched"                 '[ "$(sha256sum < "$R/usr/share/material-os/update-signing-key.asc")" = "$keysum" ]'
