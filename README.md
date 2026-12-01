@@ -6,7 +6,7 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 > Based on **Debian 13 "trixie"**. Material OS is an independent project and is **not affiliated with,
 > or endorsed by, Google or the Debian Project**.
 
-> **Early development version.** Please read [Status](#status) before installing it on a computer you care about.
+> **Stable build.** Please read [Status](#status) and back up before installing it on a computer you care about.
 
 ## Features
 
