@@ -10,6 +10,7 @@ ColumnLayout {
     spacing: 12
     property var walls: []
     property bool busy: false
+    property string look: ""          // "", "asking", "working", "done", "failed"
     readonly property string seed: md.raw.seed || "#6750A4"
     readonly property bool fromWallpaper: (md.raw.source || "") !== "custom"
     readonly property string currentWall: md.raw.source && md.raw.source !== "custom" ? md.raw.source : ""
@@ -19,7 +20,10 @@ ColumnLayout {
     Component.onCompleted: walls = JSON.parse(backend.wallpapers())
     Connections {
         target: backend
-        function onTaskDone(task, code) { if (task === "wallpaper" || task === "colors") page.busy = false }
+        function onTaskDone(task, code) {
+            if (task === "wallpaper" || task === "colors") page.busy = false
+            if (task === "look") page.look = code === 0 ? "done" : "failed"
+        }
     }
 
     MTitle { text: "Wallpaper & style" }
@@ -152,6 +156,47 @@ ColumnLayout {
             MSwitch {
                 checked: md.dark
                 onToggled: on => { page.busy = true; backend.setColors(page.fromWallpaper ? "" : page.seed, on ? "dark" : "light") }
+            }
+        }
+    }
+
+    MCard {
+        MItem {
+            icon: "edit-undo"
+            title: "Reset to the Material OS look"
+            subtitle: page.look === "working" ? "Putting it back…"
+                : page.look === "done" ? "Done. Log out and back in to see all of it."
+                : page.look === "failed" ? "Some of it couldn't be put back. Log out and back in, then try again."
+                : "Theme, colors, icons, cursor, windows, menus and apps back the way Material OS made them. Your wallpaper, files and taskbar stay."
+            iconFill: md.secondaryContainer; iconInk: md.secondaryContainerText
+        }
+        RowLayout {
+            Layout.leftMargin: 16
+            Layout.bottomMargin: 8
+            spacing: 12
+            MButton {
+                visible: page.look !== "asking"
+                text: page.look === "working" ? "Resetting…" : "Reset look"
+                style: "tonal"
+                enabled: page.look !== "working"
+                onClicked: page.look = "asking"
+            }
+            Text {
+                visible: page.look === "asking"
+                text: "Put the Material OS look back?"
+                color: md.text
+                font { family: md.font; pixelSize: 15 }
+            }
+            MButton {
+                visible: page.look === "asking"
+                text: "Yes, reset"
+                onClicked: { page.look = "working"; backend.resetLook() }
+            }
+            MButton {
+                visible: page.look === "asking"
+                text: "Cancel"
+                style: "text"
+                onClicked: page.look = ""
             }
         }
     }

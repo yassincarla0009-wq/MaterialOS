@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Material OS look
+Comment=Puts the Material OS look back once when an update asks for it
+Exec=/usr/lib/material-os/material-look --login
+NoDisplay=true
+X-KDE-autostart-phase=2

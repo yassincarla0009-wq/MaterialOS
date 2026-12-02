@@ -29,11 +29,14 @@ EXCLUDE = (
 PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs",
             "python3-gi", "gir1.2-gtk-4.0", "gir1.2-vte-3.91", "fonts-jetbrains-mono", "qt6-style-kvantum"]
 
+# Raise it and every account gets the full Material OS look back once, at its next login (material-look).
+LOOK = 1
+
 TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", ".fish", "")
 
 
 def executable(rel):
-    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher")) or (
+    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher", "/material-look")) or (
         rel.startswith("usr/lib/material-") and rel.endswith(("/main.py", "/material-colors.py")))
 
 
@@ -131,6 +134,10 @@ fi
 
 systemctl --global enable material-update-check.timer >/dev/null 2>&1 || true
 
+# every account: the full Material OS look back once, at the next login
+echo @LOOK@ > "$STATE/look-version"
+chmod 644 "$STATE/look-version"
+
 # last, so a failed update is tried again
 echo "$SERIAL" > "$STATE/update-serial"
 chmod 755 "$STATE"; chmod 644 "$STATE/update-serial"     # the check that runs as you reads it
@@ -147,7 +154,7 @@ def main():
         raise SystemExit("the file 'version' must contain a whole number (1, 2, 3 …)")
     data, count = payload(int(serial))
     text = (TEMPLATE.replace("@SERIAL@", str(int(serial))).replace("@SHA256@", hashlib.sha256(data).hexdigest())
-            .replace("@PACKAGES@", " ".join(PACKAGES)))
+            .replace("@PACKAGES@", " ".join(PACKAGES)).replace("@LOOK@", str(LOOK)))
     out = os.path.join(ROOT, "update.sh")
     with open(out, "wb") as f:
         f.write(text.encode() + base64.encodebytes(data))

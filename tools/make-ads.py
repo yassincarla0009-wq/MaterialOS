@@ -72,10 +72,17 @@ class Clip:
         probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", self.path],
                                capture_output=True, text=True)
         self.dur = float(probe.stdout.strip() or 0)
-        self.proc, self.pos, self.last = None, -1, None
+        self.proc, self.pos, self.last, self.used = None, -1, None, False
+
+    def close(self):
+        if self.proc:
+            self.proc.kill()
+            self.proc.wait()
+        self.proc, self.pos = None, -1
 
     def frame(self, t):
         """t = seconds since this clip started showing"""
+        self.used = True
         src = min(self.dur - 0.05, self.start + t * self.speed)        # t: seconds since the scene began
         idx = max(0, int(src * 30))
         if self.proc is None or idx < self.pos:
@@ -577,11 +584,18 @@ def render(name, dur, frame_fn, clip_names, audio):
     n = int(dur * FPS)
     for k in range(n):
         frame_fn(k / FPS, clips, canvas)
+        for c in clips.values():  # a decoder whose scene is over is closed, so they don't pile up in memory
+            if not c.used:
+                c.close()
+            c.used = False
         enc.stdin.write((np.clip(canvas, 0, 1) * 255).astype(np.uint8).tobytes())
         if k % 90 == 0:
             print(f"  {name}: {k / FPS:5.1f}s / {dur:.0f}s", flush=True)
+    for c in clips.values():
+        c.close()
     enc.stdin.close()
-    enc.wait()
+    if enc.wait() != 0:
+        sys.exit(f"encoder failed for {name}")
     os.remove(wav)
     print("wrote", out)
 

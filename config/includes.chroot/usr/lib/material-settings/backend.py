@@ -444,6 +444,11 @@ print(JSON.stringify({id: bar.id, w: bar.widgets().map(function (w) { return [w.
         """Material Update, through pkexec (asks for your password)."""
         self.runTask("update", ["pkexec", "/usr/bin/material-update"])
 
+    @Slot()
+    def resetLook(self):
+        """The whole Material OS look back for this account (no password needed)."""
+        self.runTask("look", ["/usr/lib/material-os/material-look"])
+
     @Slot(str)
     def magisk(self, action):
         """install | remove — through pkexec (asks for your password)."""

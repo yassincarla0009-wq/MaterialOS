@@ -1,0 +1,45 @@
+#!/bin/sh
+# Puts the whole Material OS look back for you: the Material OS global theme, Material You colors from your
+# wallpaper, Material icons and cursor, curved window frames, Material dialogs and menus, GTK apps, Alt+Tab,
+# the startup screen and the terminal colors. No password; your files, apps and wallpaper aren't touched.
+# Your own GTK theme files, if any, are moved to ~/.config/material-os/backup-<date>/.
+#   material-look            now (Settings -> Wallpaper & style -> Reset to the Material OS look)
+#   material-look --login    at login: only when an update asks every account for it once
+set -u
+S="$HOME/.config/material-os"
+want="$(cat /var/lib/material-os/look-version 2>/dev/null)"
+if [ "${1:-}" = --login ]; then
+  [ -n "$want" ] && [ "$want" != "$(cat "$S/look-version" 2>/dev/null)" ] || exit 0
+  sleep 5                                   # let the desktop finish starting
+fi
+mkdir -p "$S"
+
+# global theme: colors, Plasma style, icons, cursor, startup screen (the taskbar and widgets stay as they are)
+command -v plasma-apply-lookandfeel >/dev/null 2>&1 && plasma-apply-lookandfeel -a org.materialos.desktop >/dev/null 2>&1
+
+# Material OS sets some things only the first time, so a choice you make later is never overridden.
+# Forgetting that makes it set them all again.
+rm -f "$S"/applied-*
+
+# GTK files someone else wrote are kept aside, so ours can be written
+backup="$S/backup-$(date +%Y%m%d-%H%M%S)"
+for v in 3.0 4.0; do
+  for f in gtk.css settings.ini; do
+    p="$HOME/.config/gtk-$v/$f"
+    [ -e "$p" ] || continue
+    head -n 1 "$p" | grep -q 'Material You: written by Material OS' && continue
+    mkdir -p "$backup/gtk-$v" && mv -f "$p" "$backup/gtk-$v/"
+  done
+done
+
+# Material You colors, window frames, dialogs and menus, GTK, icons, cursor, Alt+Tab, terminal
+material-colors --apply >/dev/null 2>&1
+rc=$?
+
+[ -n "$want" ] && printf '%s\n' "$want" > "$S/look-version"
+if [ "$rc" = 0 ]; then
+  echo "The Material OS look is back. Log out and back in to see all of it."
+else
+  echo "Colors couldn't be applied (material-colors failed); the rest is back. Log out and back in."
+fi
+exit "$rc"
