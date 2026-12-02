@@ -105,6 +105,13 @@ def main(argv):
             q.click(int(argv[i + 1]), int(argv[i + 2]), "right"); i += 3
         elif c == "move":
             q.move(int(argv[i + 1]), int(argv[i + 2])); i += 3
+        elif c == "scroll":            # scroll X Y up|down N  (mouse wheel)
+            q.move(int(argv[i + 1]), int(argv[i + 2]))
+            for _ in range(int(argv[i + 4])):
+                for down in (True, False):
+                    q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "wheel-" + argv[i + 3]}}])
+                time.sleep(0.05)
+            i += 5
         elif c == "sleep":
             time.sleep(float(argv[i + 1])); i += 2
         elif c == "shot":
