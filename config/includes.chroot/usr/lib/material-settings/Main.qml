@@ -62,6 +62,7 @@ QQC2.ApplicationWindow {
         { id: "network",   title: "Network & internet", sub: "Wi-Fi, airplane mode",            icon: "network-wireless",               tone: "primary" },
         { id: "bluetooth", title: "Connected devices",  sub: "Bluetooth",                        icon: "network-bluetooth",              tone: "primary" },
         { id: "display",   title: "Display",            sub: "Size, resolution, night light",   icon: "video-display",                  tone: "secondary" },
+        { id: "taskbar",   title: "Home screen & taskbar", sub: "Start button, taskbar, status bar", icon: "dashboard",                    tone: "secondary" },
         { id: "wallpaper", title: "Wallpaper & style",  sub: "Colors, dark theme, wallpapers",  icon: "preferences-desktop-wallpaper",  tone: "tertiary" },
         { id: "sound",     title: "Sound",              sub: "Volume, output",                   icon: "audio-volume-high",              tone: "secondary" },
         { id: "battery",   title: "Battery",            sub: "Battery level, power mode",        icon: "battery-080",                    tone: "primary" },

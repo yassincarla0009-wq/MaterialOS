@@ -40,6 +40,8 @@ say "Starting Android"
 (waydroid session start >/dev/null 2>&1 &)
 for _ in $(seq 1 60); do waydroid status 2>/dev/null | grep -q "RUNNING" && break; sleep 2; done
 ok "Android is running"
+# every app in its own window you can move and resize (Settings > Android can turn it off)
+waydroid prop set persist.waydroid.multi_windows true >/dev/null 2>&1 && ok "Android apps open in their own windows"
 
 if [ "$IMAGE" = "GAPPS" ]; then
   say "Register this device with Google (needed for the Play Store)"

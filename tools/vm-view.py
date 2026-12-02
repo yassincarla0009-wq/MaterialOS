@@ -62,6 +62,8 @@ def tick():
     if state["frame"] != shown:
         try:
             img = tk.PhotoImage(file=OUT + ".show")
+            if img.width() > 1600:               # a 1440p VM at half size fits on the screen
+                img = img.subsample(2, 2)
             pic.config(image=img)
             pic.image = img
             shown = state["frame"]

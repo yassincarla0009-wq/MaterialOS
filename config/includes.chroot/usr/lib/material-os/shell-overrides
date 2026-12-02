@@ -8,7 +8,7 @@ find . -type f | sed 's#^\./##' | while IFS= read -r f; do
   if [ "${1:-}" = remove ]; then
     [ -e "$D/$f.kde" ] && rm -f "$D/$f"
     dpkg-divert --quiet --local --rename --remove "$D/$f"
-  elif [ "$f" = lockscreen/MaterialClock.qml ]; then
+  elif [ "${f#lockscreen/Material}" != "$f" ]; then       # our own new lock screen parts
     cp "$f" "$D/$f" && chmod 644 "$D/$f"
   elif [ -e "$D/$f" ] || [ -e "$D/$f.kde" ]; then
     dpkg-divert --quiet --local --rename --add --divert "$D/$f.kde" "$D/$f"
@@ -16,19 +16,38 @@ find . -type f | sed 's#^\./##' | while IFS= read -r f; do
   fi
 done
 
-# The lock screen's file stays KDE's, login code and all; only the word "Clock" in it becomes "MaterialClock".
-# If KDE ever changes that line, nothing is touched. (A lock screen that fails to load is replaced by
-# KScreenLocker's built-in one, which still takes your password.)
-L=$D/lockscreen/LockScreenUi.qml
-if [ "${1:-}" = remove ]; then
-  rm -f "$D/lockscreen/MaterialClock.qml"
-  if [ -e "$L.kde" ]; then rm -f "$L"; dpkg-divert --quiet --local --rename --remove "$L"; fi
-else
-  from=$L; [ -e "$L.kde" ] && from=$L.kde
-  if [ "$(grep -cE '^ +Clock \{$' "$from" 2>/dev/null)" = 1 ]; then
-    t=$(mktemp) && sed -E 's/^( +)Clock \{$/\1MaterialClock {/' "$from" > "$t" && dpkg-divert --quiet --local --rename --add --divert "$L.kde" "$L" \
-      && cp "$t" "$L" && chmod 644 "$L"
-    rm -f "$t"
+# Two of KDE's files stay KDE's, login code and all: only names of the parts you see are swapped for ours
+# (each must appear exactly as often as expected, or that file is left alone). A lock screen that fails to
+# load is replaced by KScreenLocker's built-in one, which still takes your password.
+#   file                       old name                  new name                   times
+PATCHES='lockscreen/LockScreenUi.qml       Clock                     MaterialClock              1
+lockscreen/LockScreenUi.qml       MainBlock                 MaterialMainBlock          1
+lockscreen/LockScreenUi.qml       ActionButton              MaterialActionButton       3
+lockscreen/NoPasswordUnlock.qml   SessionManagementScreen   MaterialSessionScreen      1'''
+for f in $(printf '%s\n' "$PATCHES" | awk '{print $1}' | sort -u); do
+  L=$D/$f
+  if [ "${1:-}" = remove ]; then
+    if [ -e "$L.kde" ]; then rm -f "$L"; dpkg-divert --quiet --local --rename --remove "$L"; fi
+    continue
   fi
-fi
+  from=$L; [ -e "$L.kde" ] && from=$L.kde
+  [ -f "$from" ] || continue
+  t=$(mktemp) && cp "$from" "$t" || continue
+  good=1
+  while read -r file old new times; do
+    [ "$file" = "$f" ] || continue
+    # "Name {" on a line of its own, also after "initialItem:" and as the file's first item
+    [ "$(grep -cE "^( *| +initialItem: )$old \{$" "$t")" = "$times" ] || { good=; break; }
+    sed -i -E "s/^( *| +initialItem: )$old \{$/\1$new {/" "$t"
+  done <<EOF
+$PATCHES
+EOF
+  if [ -n "$good" ]; then
+    dpkg-divert --quiet --local --rename --add --divert "$L.kde" "$L" && cp "$t" "$L" && chmod 644 "$L"
+  elif [ -e "$L.kde" ]; then                       # KDE changed it: put theirs back rather than half of ours
+    rm -f "$L"; dpkg-divert --quiet --local --rename --remove "$L"
+  fi
+  rm -f "$t"
+done
+if [ "${1:-}" = remove ]; then rm -f "$D"/lockscreen/Material*.qml; fi
 exit 0

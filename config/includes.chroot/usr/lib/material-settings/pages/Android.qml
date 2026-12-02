@@ -6,7 +6,13 @@ ColumnLayout {
     id: page
     spacing: 12
     property var s: ({ installed: false, initialized: false, running: false, gapps: false, magisk: false, armTranslation: "libndk" })
-    function refresh() { s = JSON.parse(backend.android()) }
+    function refresh() { s = JSON.parse(backend.android()); if (!winBusy && s.running) windows = backend.androidWindows() }
+    property bool windows: true
+    property bool winBusy: false
+    Connections {
+        target: backend
+        function onTaskDone(task, code) { if (task === "android-windows") { page.winBusy = false; page.windows = winSwitch.checked } }
+    }
     Component.onCompleted: refresh()
     Timer { interval: 6000; running: true; repeat: true; onTriggered: page.refresh() }
 
@@ -40,6 +46,17 @@ ColumnLayout {
             subtitle: "Frees memory; apps start it again when you open them"
             clickable: true
             onClicked: { backend.launch("waydroid session stop"); page.refresh() }
+        }
+    }
+
+    MSection { text: "Windows" }
+    MCard {
+        visible: page.s.initialized
+        MItem {
+            icon: "window"
+            title: "Android apps in their own windows"
+            subtitle: page.winBusy ? "Changing… (Android restarts)" : "Each app, the Play Store too, opens as a window you can move and resize. Off: Android fills the screen."
+            MSwitch { id: winSwitch; checked: page.windows; onToggled: on => { page.winBusy = true; backend.setAndroidWindows(on) } }
         }
     }
 

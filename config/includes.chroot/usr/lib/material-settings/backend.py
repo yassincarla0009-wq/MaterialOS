@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 
-from PySide6.QtCore import QFileSystemWatcher, QObject, QProcess, QTimer, Signal, Slot
+from PySide6.QtCore import QFileSystemWatcher, QObject, QProcess, QThread, QTimer, Signal, Slot
 
 COLORS = os.path.expanduser("~/.config/material-os/colors.json")
 
@@ -320,6 +320,124 @@ class Backend(QObject):
         return json.dumps({"installed": installed, "initialized": initialized, "running": running,
                            "gapps": gapps, "magisk": magisk,
                            "armTranslation": "libndk" if cpu == "AuthenticAMD" else "libhoudini"})
+
+    # ------------------------------------------------------------------ home screen & taskbar
+    def _plasma(self, js):
+        """Run a script in Plasma (its own scripting, the same as the desktop layout uses). Returns what it prints."""
+        out = sh(["busctl", "--user", "--json=short", "call", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", "s", js], 20)
+        try:
+            return json.loads(out)["data"][0]
+        except (ValueError, KeyError, IndexError, TypeError):
+            return ""
+
+    FIND = """
+var bar = null, tops = [];
+panels().forEach(function (p) {
+  var t = p.widgets().map(function (w) { return w.type; });
+  if (t.indexOf("org.materialos.taskbar") >= 0) bar = p;
+  p.widgets("org.materialos.controlcentre").forEach(function (w) { w.currentConfigGroup = ["General"]; if (w.readConfig("layout") === "statusbar") tops.push(p); });
+});
+"""
+
+    @Slot(result=str)
+    def panelState(self):
+        out = self._plasma(self.FIND + """
+if (!bar) { print(JSON.stringify({found: false})); } else {
+  var ids = {}; bar.widgets().forEach(function (w) { ids[w.id] = w.type; });
+  bar.currentConfigGroup = ["General"];
+  var saved = String(bar.readConfig("AppletOrder") || "").split(";").filter(function (i) { return ids[i]; });
+  var t = saved.length === Object.keys(ids).length ? saved.map(function (i) { return ids[i]; })     // the order you see
+        : bar.widgets().map(function (w) { return w.type; });
+  var L = t.indexOf("org.materialos.launcher"), T = t.indexOf("org.materialos.taskbar");
+  var start = L < 0 ? "none" : (L > T ? "right" : (L === T - 1 && L > 0 && t[L - 1] === "org.kde.plasma.panelspacer") ? "apps" : "left");
+  var before = t.slice(0, T).filter(function (x) { return x === "org.kde.plasma.panelspacer"; }).length;
+  print(JSON.stringify({found: true, start: start, apps: before > 0 ? "center" : "left", location: bar.location, height: bar.height,
+                        floating: bar.floating, hiding: bar.hiding, statusbar: tops.length > 0}));
+}""")
+        return out or json.dumps({"found": False})
+
+    @Slot(str, str, result=str)
+    def panelSet(self, what, value):
+        state = json.loads(self.panelState())
+        if not state.get("found"):
+            return "The Material taskbar wasn't found."
+        if what == "location" and value in ("top", "bottom"):
+            self._plasma(self.FIND + f'bar.location = "{value}";')
+        elif what == "height" and value in ("44", "56", "68"):
+            self._plasma(self.FIND + f"bar.height = {value};")
+        elif what == "floating":
+            self._plasma(self.FIND + f"bar.floating = {'true' if value == 'true' else 'false'};")
+        elif what == "hiding" and value in ("autohide", "none"):
+            self._plasma(self.FIND + f'bar.hiding = "{value}";')
+        elif what == "statusbar":
+            if value == "true" and not state.get("statusbar"):
+                self._plasma(self.FIND + """
+bar.location = "bottom";
+bar.widgets("org.materialos.controlcentre").forEach(function (w) { w.remove(); });
+var top = new Panel; top.location = "top"; top.height = 32; top.floating = false; top.hiding = "none";
+var cc = top.addWidget("org.materialos.controlcentre"); cc.currentConfigGroup = ["General"]; cc.writeConfig("layout", "statusbar"); cc.reloadConfig();""")
+            elif value == "false" and state.get("statusbar"):
+                self._plasma(self.FIND + """
+tops.forEach(function (p) { p.remove(); });
+if (bar.widgets("org.materialos.controlcentre").length === 0) bar.addWidget("org.materialos.controlcentre");""")
+        elif what in ("start", "apps") and value in ("left", "apps", "right", "center"):
+            start = value if what == "start" else state["start"]
+            apps = value if what == "apps" else state["apps"]
+            return self._reorder(start, apps)
+        return ""
+
+    def _reorder(self, start, apps):
+        """KDE can't move panel widgets while it runs, so: note the new order, restart Plasma with it."""
+        info = self._plasma(self.FIND + """
+var need = 2 - bar.widgets("org.kde.plasma.panelspacer").length;
+for (var i = 0; i < need; i++) bar.addWidget("org.kde.plasma.panelspacer");
+if (bar.widgets("org.materialos.launcher").length === 0) bar.addWidget("org.materialos.launcher");
+print(JSON.stringify({id: bar.id, w: bar.widgets().map(function (w) { return [w.type, w.id]; })}));""")
+        try:
+            info = json.loads(info)
+        except ValueError:
+            return "Couldn't read the taskbar's layout."
+        ids = {}
+        for t, i in info["w"]:
+            ids.setdefault(t, []).append(str(i))
+        sp = ids.get("org.kde.plasma.panelspacer", [])
+        L, T = ids["org.materialos.launcher"][0], ids["org.materialos.taskbar"][0]
+        rest = [i for t, l in ids.items() if t not in ("org.kde.plasma.panelspacer", "org.materialos.launcher", "org.materialos.taskbar") for i in l]
+        if start == "apps":
+            order = ([sp[0]] if apps == "center" else []) + [L, T] + [sp[1]] + rest
+        elif start == "right":
+            order = ([sp[0]] if apps == "center" else []) + [T, sp[1]] + rest + [L]
+        else:
+            order = [L] + ([sp[0]] if apps == "center" else []) + [T, sp[1]] + rest
+        extra = [s for s in sp if s not in order]
+        if extra:                       # a spacer too many: take it out while Plasma still runs
+            self._plasma("panels().forEach(function (p) { p.widgets().forEach(function (w) { if (" +
+                         " || ".join(f"w.id === {int(e)}" for e in extra) + ") w.remove(); }); });")
+        cfg = os.path.expanduser("~/.config/plasma-org.kde.plasma.desktop-appletsrc")
+        ok(["systemctl", "--user", "stop", "plasma-plasmashell.service"], 30)
+        ok(["kwriteconfig6", "--file", cfg, "--group", "Containments", "--group", str(info["id"]), "--group", "General",
+            "--key", "AppletOrder", ";".join(order)])
+        ok(["systemctl", "--user", "reset-failed", "plasma-plasmashell.service"], 10)   # several changes in a row hit systemd's limit
+        ok(["systemctl", "--user", "start", "plasma-plasmashell.service"], 30)
+        for _ in range(40):                     # back once the taskbar answers again
+            if self._plasma("print(panels().length)"):
+                break
+            QThread.msleep(500)
+        return ""
+
+    @Slot(result=bool)
+    def androidWindows(self):
+        return "multi_windows = true" in read1("/var/lib/waydroid/waydroid_base.prop").replace("=", " = ") or \
+            sh(["waydroid", "prop", "get", "persist.waydroid.multi_windows"], 8).strip() == "true"
+
+    @Slot(bool)
+    def setAndroidWindows(self, on):
+        """Each Android app in its own window (Waydroid's multi-window mode). Needs Android running to be set."""
+        v = "true" if on else "false"
+        self.runTask("android-windows", ["sh", "-c",
+            "waydroid status | grep -q 'Session:.*RUNNING' || { (setsid waydroid session start >/dev/null 2>&1 &); "
+            "for i in $(seq 1 60); do waydroid status | grep -q 'Session:.*RUNNING' && break; sleep 2; done; }; "
+            f"waydroid prop set persist.waydroid.multi_windows {v} && waydroid session stop && echo done"])
 
     @Slot()
     def update(self):

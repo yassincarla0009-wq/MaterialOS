@@ -250,10 +250,19 @@ Item {
                                 // the smallSpacings are for padding
                                 : icon.height + label.implicitHeight + (Kirigami.Units.smallSpacing * 3)
 
+                Rectangle {                      // Material OS: a tonal circle under folder and app icons on the desktop
+                    visible: Plasmoid.isContainment && !root.useListViewMode && (model.isDir || String(model.url).endsWith(".desktop"))
+                    anchors.centerIn: icon
+                    width: Math.min(icon.width, icon.height) * 1.08; height: width
+                    radius: width / 2
+                    z: 1
+                    color: Qt.rgba(root.m.containerHigh.r, root.m.containerHigh.g, root.m.containerHigh.b, 0.92)
+                }
                 Kirigami.Icon {
                     id: icon
 
                     z: 2
+                    scale: Plasmoid.isContainment && !root.useListViewMode && (model.isDir || String(model.url).endsWith(".desktop")) ? 0.62 : 1
 
                     states: [
                         State { // icon view

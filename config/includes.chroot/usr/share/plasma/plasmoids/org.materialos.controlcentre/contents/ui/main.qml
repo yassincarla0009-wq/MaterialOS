@@ -44,6 +44,8 @@ PlasmoidItem {
     Loader { source: "status/NetworkStatus.qml"; asynchronous: true }
     Loader { source: "status/VolumeStatus.qml"; asynchronous: true }
     Loader { source: "status/BatteryStatus.qml"; asynchronous: true }
+    ChargingOsd { m: root.m }
+    readonly property bool statusBar: Plasmoid.configuration.layout === "statusbar"
 
     onExpandedChanged: {
         if (root.expanded) {
@@ -59,6 +61,8 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
     hideOnWindowDeactivate: true
 
-    compactRepresentation: StatusPill {}
+    compactRepresentation: root.statusBar ? statusBarRep : pillRep
+    Component { id: pillRep; StatusPill {} }
+    Component { id: statusBarRep; StatusBar {} }
     fullRepresentation: QuickSettings {}
 }
