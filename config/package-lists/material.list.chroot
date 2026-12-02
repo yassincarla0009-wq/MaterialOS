@@ -14,6 +14,8 @@ locales
 console-setup
 ca-certificates
 curl
+# the ssh command (connecting out); no SSH server, so nobody can log in to the laptop from outside
+openssh-client
 gnupg
 less
 nano

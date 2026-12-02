@@ -34,6 +34,7 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 | Curved window frames, Material Update app, remembered Wi-Fi password, KDE wallet off (updates 2 and 3) | Tested in a VM with a virtual Wi-Fi card, by updating the 2026-11-30 ISO; not on real hardware |
 | Material lock screen, charging animation, taskbar and Start settings, status bar, Android apps in windows (update 8) | On an installed system in a VM: the lock screen unlocks with the right password and without one, taskbar options and status bar work. Android windows and a real charger are untested |
 | Reset to the Material OS look: once at the next login, and a button in Wallpaper & style (update 9, taken off the update server on 2026-12-02) | On an installed system in a VM: the look comes back at login and with the button. Also worked on a real laptop |
+| The `ssh` command (update 10; no SSH server, so nobody can log in from outside) | In a VM: update 10 installs it, it connects out, nothing listens on port 22 |
 | Update system | Tested against the built system (`tools/test-update.sh`) |
 | Magisk in Waydroid (installer rewritten in update 4) | Root reported working on a real laptop. Only tried on one machine; modules aren't tested. The installer checks root itself and says so if it doesn't work |
 | Material Terminal, widgets and their picker, dialog and menu style (update 4) | Run in a VM. Not tested on many machines |

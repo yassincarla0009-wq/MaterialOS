@@ -27,7 +27,8 @@ EXCLUDE = (
 )
 # Packages newer releases need; installed only if missing.
 PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "python3-pil", "qml6-module-qt-labs-folderlistmodel", "udisks2", "kde-cli-tools", "xdg-user-dirs",
-            "python3-gi", "gir1.2-gtk-4.0", "gir1.2-vte-3.91", "fonts-jetbrains-mono", "qt6-style-kvantum"]
+            "python3-gi", "gir1.2-gtk-4.0", "gir1.2-vte-3.91", "fonts-jetbrains-mono", "qt6-style-kvantum",
+            "openssh-client"]
 
 # Raise it and every account gets the full Material OS look back once, at its next login (material-look).
 LOOK = 1
