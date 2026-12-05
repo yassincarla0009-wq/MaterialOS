@@ -6,7 +6,8 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 > Based on **Debian 13 "trixie"**. Material OS is an independent project and is **not affiliated with,
 > or endorsed by, Google or the Debian Project**.
 
-> **Stable build.** Please read [Status](#status) and back up before installing it on a computer you care about.
+> **This is the stable build**, and it has been installed on a real SSD. Please read [Status](#status) and back up
+> before installing it on a computer you care about.
 
 ## Features
 
@@ -39,7 +40,7 @@ screen to the apps — that also runs **Android apps natively** and installs **.
 | Magisk in Waydroid (installer rewritten in update 4) | Root reported working on a real laptop. Only tried on one machine; modules aren't tested. The installer checks root itself and says so if it doesn't work |
 | Material Terminal, widgets and their picker, dialog and menu style (update 4) | Run in a VM. Not tested on many machines |
 | Material icons and cursors, Alt+Tab, search, lock screen clock, shutdown screen, light mode, GTK colors (update 7) | Run in a VM, lock screen with a wrong and a right password. Not on real hardware. Firefox keeps its own look; System Settings, tray popups and desktop edit mode are KDE's layout in Material style |
-| **Installer** | Replaced an Ubuntu on a UEFI disk *image*, leaving the other partitions byte-for-byte the same (`tools/test-install-vhdx.sh`). **Never run on a real disk, and the result hasn't been booted. Erase, shrink and legacy BIOS installs are untested. Back up first.** |
+| **Installer** | **Installed on a real SSD.** Also replaced an Ubuntu on a UEFI disk *image*, leaving the other partitions byte-for-byte the same (`tools/test-install-vhdx.sh`). Only tried on one real machine so far. **Back up first.** |
 
 On the live USB the user has no password and admin actions don't ask for one. Installed systems do.
 
