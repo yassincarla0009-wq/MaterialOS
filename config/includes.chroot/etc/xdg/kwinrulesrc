@@ -1,0 +1,17 @@
+[General]
+count=1
+rules=b6a1d2c3-4e5f-4a6b-8c9d-0e1f2a3b4c5d
+
+[b6a1d2c3-4e5f-4a6b-8c9d-0e1f2a3b4c5d]
+Description=Android apps (Waydroid): normal floating windows
+wmclass=[Ww]aydroid
+wmclasscomplete=true
+wmclassmatch=3
+fullscreen=false
+fullscreenrule=2
+noborder=false
+noborderrule=2
+maximizehoriz=false
+maximizehorizrule=3
+maximizevert=false
+maximizevertrule=3
