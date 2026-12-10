@@ -1,0 +1,13 @@
+#!/bin/sh
+# Material OS — extra boot-menu entries for other installed systems.
+# Added through Settings → Dual boot (which writes /etc/material-os/dualboot/*.entry and runs update-grub).
+# Each .entry file holds one GRUB menuentry that chainloads another system's EFI boot loader.
+set -e
+DIR=/etc/material-os/dualboot
+[ -d "$DIR" ] || exit 0
+for f in "$DIR"/*.entry; do
+  [ -e "$f" ] || continue
+  name=$(sed -n "s/^# materialos-dualboot name='\([^']*\)'.*/\1/p" "$f")
+  echo "Found other system: ${name:-custom entry}" >&2
+  cat "$f"
+done

@@ -37,7 +37,7 @@ TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".
 
 
 def executable(rel):
-    return rel.startswith("usr/bin/") or rel.endswith(("/magisk-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher", "/material-look")) or (
+    return rel.startswith("usr/bin/") or rel.startswith("etc/grub.d/") or rel.endswith(("/magisk-helper", "/grub-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher", "/material-look")) or (
         rel.startswith("usr/lib/material-") and rel.endswith(("/main.py", "/material-colors.py")))
 
 

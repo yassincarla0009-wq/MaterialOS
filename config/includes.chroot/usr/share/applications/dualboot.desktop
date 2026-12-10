@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Dual Boot
+Comment=Add another installed Linux to the boot menu
+Exec=material-settings --standalone dualboot
+Icon=drive-harddisk
+Terminal=false
+Categories=System;
+Keywords=dualboot;dual boot;grub;boot menu;efi;arch;linux;os;
+StartupNotify=true

@@ -454,6 +454,46 @@ print(JSON.stringify({id: bar.id, w: bar.widgets().map(function (w) { return [w.
         """install | remove — through pkexec (asks for your password)."""
         self.runTask("magisk", ["sh", "-c", "waydroid session stop >/dev/null 2>&1; exec pkexec /usr/lib/material-os/magisk-helper " + ("install" if action == "install" else "remove")])
 
+    # ------------------------------------------------------------------ dual boot (GRUB)
+    @Slot(result=str)
+    def bootParts(self):
+        """EFI partitions on this computer — the other system's is the one to pick (this one is marked)."""
+        own = (sh(["findmnt", "-n", "-o", "SOURCE", "/boot/efi"]).strip()
+               or sh(["findmnt", "-n", "-o", "SOURCE", "/efi"]).strip())
+        ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+        out = []
+        raw = sh(["lsblk", "-b", "-P", "-o", "PATH,SIZE,FSTYPE,LABEL,PARTLABEL,PARTTYPE,MOUNTPOINT"])
+        for line in raw.splitlines():
+            d = dict(re.findall(r'(\w+)="((?:[^"\\]|\\.)*)"', line))
+            if d.get("FSTYPE", "") != "vfat" and d.get("PARTTYPE", "").lower() != ESP:
+                continue
+            path = d.get("PATH", "")
+            out.append({"dev": path, "name": path.replace("/dev/", ""),
+                        "size": human(int(d.get("SIZE") or 0)),
+                        "label": d.get("LABEL") or d.get("PARTLABEL") or "",
+                        "current": bool(own) and path == own})
+        out.sort(key=lambda p: (p["current"], p["name"]))
+        return json.dumps(out)
+
+    @Slot(result=str)
+    def bootEntries(self):
+        """Entries this app has already added to the boot menu."""
+        entries = []
+        for f in sorted(glob.glob("/etc/material-os/dualboot/*.entry")):
+            head = (read1(f).splitlines() or [""])[0]
+            g = lambda k: (re.search(rf"{k}='([^']*)'", head) or [None, ""])[1]
+            entries.append({"name": g("name"), "dev": g("dev"), "loader": g("loader")})
+        return json.dumps(entries)
+
+    @Slot(str, str)
+    def addBoot(self, dev, name):
+        """Add another system's EFI partition to GRUB — through pkexec (asks for your password)."""
+        self.runTask("dualboot", ["pkexec", "/usr/lib/material-os/grub-helper", "add", dev, name])
+
+    @Slot(str)
+    def removeBoot(self, name):
+        self.runTask("dualboot", ["pkexec", "/usr/lib/material-os/grub-helper", "remove", name])
+
     # ------------------------------------------------------------------ system
     @Slot(result=str)
     def about(self):
@@ -499,6 +539,14 @@ def read1(path):
         return open(path).read().strip()
     except OSError:
         return ""
+
+
+def human(n):
+    size = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024 or unit == "TB":
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
 
 
 def dir_size(path):

@@ -1,0 +1,101 @@
+#!/bin/bash
+# Material OS — adds another installed Linux (by its EFI partition) to the GRUB boot menu, or removes it.
+# Runs as root through pkexec. It chainloads the other system's own EFI boot loader, so each OS keeps its
+# own boot files; Material OS's GRUB just hands over to it. Nothing on the other partition is changed.
+#
+#   grub-helper add <partition> <name>     e.g.  grub-helper add /dev/sda5 "Omarchy"   (partition = the ESP)
+#   grub-helper remove <name>
+set -euo pipefail
+
+DATADIR=/etc/material-os/dualboot
+say() { printf '%s\n' "$*"; }
+die() { printf '%s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "grub-helper must run as root (through pkexec)."
+grep -qs '^ID=materialos' /etc/os-release || die "This is not Material OS — nothing changed."
+[ -d /run/live ] && die "You're on the live USB. Install Material OS first, then add other systems to its boot menu."
+command -v update-grub >/dev/null 2>&1 || die "update-grub isn't available on this system."
+
+slug() { printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed 's/--*/-/g; s/^-//; s/-$//' | cut -c1-48; }
+
+ACTION="${1:-}"
+
+# ---------------------------------------------------------------- remove
+if [ "$ACTION" = remove ]; then
+  NAME="${2:?usage: grub-helper remove <name>}"
+  S=$(slug "$NAME")
+  F="$DATADIR/$S.entry"
+  [ -e "$F" ] || die "No boot entry called \"$NAME\"."
+  rm -f "$F"
+  say "• Removed \"$NAME\" from the boot menu."
+  say "• Updating GRUB"
+  update-grub 2>&1 | sed 's/^/    /'
+  say "• Done. It's gone from the next boot."
+  exit 0
+fi
+
+# ---------------------------------------------------------------- add
+[ "$ACTION" = add ] || die "usage: grub-helper add <partition> <name>  |  grub-helper remove <name>"
+DEV="${2:?which partition? e.g. /dev/sda5 or sda5}"
+NAME="${3:?give it a name, e.g. Arch or Omarchy}"
+case "$DEV" in /dev/*) ;; *) DEV="/dev/$DEV" ;; esac
+case "$NAME" in *\'*) die "Please don't use apostrophes in the name." ;; esac
+[ -b "$DEV" ] || die "$DEV is not a disk partition on this computer."
+
+TYPE=$(blkid -s TYPE -o value "$DEV" 2>/dev/null || true)
+UUID=$(blkid -s UUID -o value "$DEV" 2>/dev/null || true)
+[ -n "$UUID" ] || die "Couldn't read $DEV. Is it the right partition?"
+if [ "$TYPE" != vfat ]; then
+  die "$DEV is $TYPE, not an EFI partition (those are FAT/vfat). Pick the other system's EFI partition — not its root."
+fi
+
+# this computer's own ESP, so we don't just chainload Material OS back into itself
+OWN=$(findmnt -n -o SOURCE /boot/efi 2>/dev/null || findmnt -n -o SOURCE /efi 2>/dev/null || true)
+
+MP=$(mktemp -d)
+cleanup() { umount "$MP" 2>/dev/null || true; rmdir "$MP" 2>/dev/null || true; }
+trap cleanup EXIT
+mount -o ro "$DEV" "$MP" 2>/dev/null || die "Couldn't open $DEV to read its boot files."
+
+# find a boot loader on the ESP; prefer a signed shim, then grub, then systemd-boot, then the fallback.
+# skip loaders in EFI/debian and EFI/Material* when this is our own ESP (that would just be us again).
+LOADER=""
+pick() {
+  local rel="$1"
+  [ -f "$MP$rel" ] || return 1
+  if [ "$DEV" = "$OWN" ]; then
+    case "$rel" in */debian/*|*/Material*|*/BOOT/*) return 1 ;; esac
+  fi
+  LOADER="$rel"; return 0
+}
+# ordered preference, searched case-insensitively across EFI/<vendor>/
+for pat in 'shimx64.efi' 'shimia32.efi' 'grubx64.efi' 'systemd-bootx64.efi' 'bootx64.efi' 'grubia32.efi' 'bootia32.efi'; do
+  while IFS= read -r hit; do
+    rel="${hit#$MP}"
+    pick "$rel" && break 2
+  done < <(find "$MP/EFI" -maxdepth 2 -type f -iname "$pat" 2>/dev/null | sort)
+done
+[ -n "$LOADER" ] || die "No EFI boot loader found on $DEV. Is this the EFI partition of an installed system?"
+
+# normalise the path the way GRUB wants it (forward slashes, leading /)
+LOADER=$(printf '%s' "$LOADER" | sed 's#//*#/#g')
+cleanup; trap - EXIT
+
+DEVSHORT=${DEV#/dev/}
+S=$(slug "$NAME")
+mkdir -p "$DATADIR"; chmod 755 "$DATADIR"
+F="$DATADIR/$S.entry"
+{
+  printf "# materialos-dualboot name='%s' dev='%s' uuid='%s' loader='%s'\n" "$NAME" "$DEV" "$UUID" "$LOADER"
+  printf "menuentry '%s (on %s)' --class os --class gnu-linux {\n" "$NAME" "$DEVSHORT"
+  printf '\tinsmod part_gpt\n\tinsmod part_msdos\n\tinsmod fat\n\tinsmod chain\n'
+  printf "\tsearch --no-floppy --fs-uuid --set=root %s\n" "$UUID"
+  printf "\tchainloader %s\n}\n" "$LOADER"
+} > "$F"
+chmod 644 "$F"
+
+say "• Found boot loader: $LOADER  (on $DEVSHORT, UUID $UUID)"
+say "• Added \"$NAME\" to the boot menu."
+say "• Updating GRUB"
+update-grub 2>&1 | sed 's/^/    /'
+say "• Done. \"$NAME\" is on the boot menu at the next restart."

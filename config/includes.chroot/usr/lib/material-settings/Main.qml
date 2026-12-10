@@ -11,7 +11,7 @@ QQC2.ApplicationWindow {
     minimumWidth: standalone ? 560 : 900
     minimumHeight: 460
     visible: true
-    title: standalone && startPage === "magisk" ? "Magisk Installer" : standalone && startPage === "update" ? "Material Update" : "Settings"
+    title: standalone && startPage === "magisk" ? "Magisk Installer" : standalone && startPage === "update" ? "Material Update" : standalone && startPage === "dualboot" ? "Dual Boot" : "Settings"
     color: md.surface
     font.family: "Roboto"
 
@@ -67,6 +67,7 @@ QQC2.ApplicationWindow {
         { id: "sound",     title: "Sound",              sub: "Volume, output",                   icon: "audio-volume-high",              tone: "secondary" },
         { id: "battery",   title: "Battery",            sub: "Battery level, power mode",        icon: "battery-080",                    tone: "primary" },
         { id: "storage",   title: "Storage",            sub: "Space used, trash",                icon: "drive-harddisk",                 tone: "secondary" },
+        { id: "dualboot",  title: "Dual boot",          sub: "Add another Linux to the boot menu", icon: "system-reboot",                 tone: "secondary" },
         { id: "android",   title: "Android",            sub: "Android apps, Google Play",        icon: "smartphone",                     tone: "tertiary" },
         { id: "magisk",    title: "Magisk & root",      sub: "Root for Android apps",            icon: "security-medium",                tone: "tertiary" },
         { id: "update",    title: "Updates",            sub: "Keep Material OS up to date",      icon: "system-software-update",         tone: "primary" },
