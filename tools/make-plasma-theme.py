@@ -90,9 +90,10 @@ def svg(elements, w=400, h=400):
 FILES = {
     # popups (launcher, control centre, menus): Material 3 large shape, 28 px
     "dialogs/background.svg": svg(frame(28, 14, shadow=28, shadow_alpha=0.35)),
-    # the floating shelf: fully rounded, slightly translucent (blurred by KWin behind it)
-    "widgets/panel-background.svg": svg(frame(28, 6, opacity=0.86, shadow=20, shadow_alpha=0.30)
-                                        + frame(28, 6, opacity=0.86, prefix="thick-")),
+    # bars (the top status bar and the dock): solid and rounded while a window covers the screen. 16 px corners,
+    # because Plasma never makes a bar thinner than two corners: the status bar is 32 px.
+    "widgets/panel-background.svg": svg(frame(16, 3, opacity=0.94, shadow=20, shadow_alpha=0.30)
+                                        + frame(16, 3, opacity=0.94, prefix="thick-")),
     # tooltips: small shape
     "widgets/tooltip.svg": svg(frame(12, 10, fill_class="ColorScheme-Background", shadow=14, shadow_alpha=0.30)),
     # desktop widgets
@@ -242,8 +243,13 @@ intensity=0.7
 saturation=1.6
 
 [AdaptiveTransparency]
-enabled=false
+enabled=true
 """
+
+# Pixel desktop: over the wallpaper the bars are see-through (Plasma uses widgets/ or translucent/ then); only
+# while a window covers the screen do they turn solid (solid/). Same size, so nothing moves when they switch.
+SEE_THROUGH = {"widgets/panel-background.svg": svg(frame(16, 3, opacity=0, shadow=0, shadow_alpha=0)
+                                                   + frame(16, 3, opacity=0, prefix="thick-"))}
 
 for rel, text in FILES.items():
     # same graphics for the normal, translucent (blur) and opaque (no compositing) lookups
@@ -251,7 +257,7 @@ for rel, text in FILES.items():
         path = os.path.join(OUT, variant + rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+            f.write(SEE_THROUGH[rel] if rel in SEE_THROUGH and variant in ("", "translucent/") else text)
 with open(os.path.join(OUT, "metadata.json"), "w", encoding="utf-8", newline="\n") as f:
     json.dump(METADATA, f, indent=2)
     f.write("\n")

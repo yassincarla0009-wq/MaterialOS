@@ -30,6 +30,20 @@ ColumnLayout {
         text: "The Material taskbar wasn't found. If you changed the desktop layout yourself, these settings can't be used."
     }
 
+    MSection { text: "Layout" }
+    MCard {
+        enabled: !page.busy
+        MItem {
+            icon: "dashboard"
+            title: "Pixel desktop"
+            subtitle: "The time, tray and Quick Settings in a see-through bar at the top, and a small dock in the middle with the Start button. Your pinned apps stay."
+            MButton {
+                text: page.busy ? "Working…" : "Use it"
+                onClicked: page.apply("pixel", "true")
+            }
+        }
+    }
+
     MSection { text: "Start button" }
     MCard {
         padding: 16
@@ -76,6 +90,12 @@ ColumnLayout {
                 current: String(page.s.height <= 48 ? 44 : page.s.height >= 64 ? 68 : 56)
                 onPicked: v => page.apply("height", v)
             }
+        }
+        MItem {
+            icon: "transform-scale"
+            title: "Only as wide as its apps"
+            subtitle: "A dock in the middle. Off: across the whole screen"
+            MSwitch { checked: page.s.length === "fit"; onToggled: on => page.apply("length", on ? "fit" : "fill") }
         }
         MItem {
             icon: "window"

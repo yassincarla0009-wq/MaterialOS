@@ -122,10 +122,10 @@ PlasmoidItem {
         id: drawer
         readonly property var m: root.m
         readonly property int columns: 6
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 42
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 46
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 32
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 36
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 38
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 40
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 28
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 30
 
         Connections {
             target: root
@@ -188,7 +188,7 @@ PlasmoidItem {
                 clip: true
                 model: root.query === "" ? root.allApps : root.results
                 cellWidth: Math.floor(width / drawer.columns)
-                cellHeight: 132
+                cellHeight: 120
                 keyNavigationEnabled: true
                 currentIndex: -1
                 boundsBehavior: Flickable.DragAndOvershootBounds
@@ -247,11 +247,11 @@ PlasmoidItem {
                             // tonal circle behind every icon, so mixed icon styles look like one set
                             Rectangle {
                                 Layout.alignment: Qt.AlignHCenter
-                                implicitWidth: 64; implicitHeight: 64; radius: 32
+                                implicitWidth: 58; implicitHeight: 58; radius: 29
                                 color: drawer.m.containerHigh
                                 Kirigami.Icon {
                                     anchors.centerIn: parent
-                                    width: 44; height: 44
+                                    width: 38; height: 38
                                     source: model.decoration
                                 }
                             }

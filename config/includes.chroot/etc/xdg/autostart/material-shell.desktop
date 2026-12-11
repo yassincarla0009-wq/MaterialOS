@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Material OS desktop
+Comment=Switches to the new Material OS desktop once when an update brings it
+Exec=/usr/lib/material-os/material-shell --login
+NoDisplay=true
+X-KDE-autostart-phase=2

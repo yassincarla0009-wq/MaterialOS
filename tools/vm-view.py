@@ -49,25 +49,31 @@ def loop():
 root = tk.Tk()
 root.title("Material OS test VM (view only)")
 root.configure(bg="#141218")
+root.geometry("1600x940")                        # big by default; resize or maximize it and the picture follows
 bar = tk.Label(root, bg="#211F26", fg="#E6E0E9", font=("Roboto", 11), pady=6)
 bar.pack(fill="x")
 pic = tk.Label(root, bg="#141218")
-pic.pack()
-shown = 0
+pic.pack(fill="both", expand=True)
+shown = (0, 0, 0)
 
 
 def tick():
     global shown
     bar.config(text="View only: clicks here do nothing   ·   " + state["text"])
-    if state["frame"] != shown:
+    want = (state["frame"], pic.winfo_width(), pic.winfo_height())
+    if want != shown and want[1] > 10 and want[2] > 10:
         try:
-            img = tk.PhotoImage(file=OUT + ".show")
-            if img.width() > 1600:               # a 1440p VM at half size fits on the screen
-                img = img.subsample(2, 2)
+            from PIL import Image
+            im = Image.open(OUT + ".show")
+            k = min(want[1] / im.width, want[2] / im.height)
+            if abs(k - 1) > 0.01:
+                im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
+            im.save(OUT + ".fit.png")
+            img = tk.PhotoImage(file=OUT + ".fit.png")
             pic.config(image=img)
             pic.image = img
-            shown = state["frame"]
-        except tk.TclError:
+            shown = want
+        except (tk.TclError, OSError, ValueError):
             pass
     root.after(250, tick)
 

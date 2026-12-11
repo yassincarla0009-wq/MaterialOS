@@ -1,0 +1,22 @@
+#!/bin/sh
+# One sample for the Control Centre's side cards: "<hottest CPU sensor in m°C> <sectors written to disk so far>".
+# The panel calls it every few seconds and turns the sector count into a write rate. Reads /sys and /proc only.
+m=0
+for d in /sys/class/hwmon/hwmon*; do
+  case "$(cat "$d/name" 2>/dev/null)" in
+    coretemp|k10temp|zenpower|cpu_thermal|cpu-thermal|soc_thermal) ;;
+    *) continue ;;
+  esac
+  for f in "$d"/temp*_input; do
+    v=$(cat "$f" 2>/dev/null) || continue
+    [ "${v:-0}" -gt "$m" ] 2>/dev/null && m=$v
+  done
+done
+if [ "$m" = 0 ]; then                       # no known CPU driver: the hottest thermal zone (acpitz and friends)
+  for f in /sys/class/thermal/thermal_zone*/temp; do
+    v=$(cat "$f" 2>/dev/null) || continue
+    [ "${v:-0}" -gt "$m" ] 2>/dev/null && m=$v
+  done
+fi
+w=$(awk '$3 ~ /^(sd[a-z]+|nvme[0-9]+n[0-9]+|vd[a-z]+|mmcblk[0-9]+|hd[a-z]+)$/ { s += $10 } END { printf "%.0f", s }' /proc/diskstats 2>/dev/null)
+echo "$m ${w:-0}"

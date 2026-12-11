@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Material OS project" } ],
+        "Category": "Date and Time",
+        "Description": "Time and date on the left of the Material OS status bar",
+        "Icon": "preferences-system-time",
+        "Id": "org.materialos.statusclock",
+        "License": "GPL-3.0",
+        "Name": "Material Status Clock",
+        "Version": "1.0",
+        "Website": "https://github.com/yassincarla0009-wq/MaterialOS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

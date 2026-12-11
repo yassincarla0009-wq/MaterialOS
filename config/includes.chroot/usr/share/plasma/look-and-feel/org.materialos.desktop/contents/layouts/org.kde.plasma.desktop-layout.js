@@ -1,30 +1,21 @@
-// Material OS desktop layout: a floating Material You shelf at the bottom —
-// [ launcher ]  ……  [ pinned + running apps ]  ……  [ tray ][ Control Centre pill ]
-// plus the Material OS wallpaper. Runs once, on a user's first login.
+// Material OS desktop layout — the Pixel desktop (like Googlebook):
+//   top:     [ time · date ] ……………………………………… [ tray ⌄ 🔔 ][ Wi-Fi · sound · battery ]  ← Quick Settings
+//   bottom:  a small floating dock in the middle:  ( Start )( pinned + running apps )
+// The bars are see-through over the wallpaper and turn solid when a window is maximized.
+// Runs once, on a user's first login. /usr/share/material-os/shell/pixel-desktop.js does the same for
+// accounts that already exist (it keeps their pinned apps).
 
-var panel = new Panel;
-panel.location = "bottom";
-panel.height = 2 * Math.round(gridUnit * 3 / 2);    // ~56 px, even number like Plasma's own layout
-panel.floating = true;
-panel.hiding = "none";
+var top = new Panel;
+top.location = "top";
+top.height = 32;
+top.floating = false;
+top.hiding = "none";
+top.addWidget("org.materialos.statusclock");
+top.addWidget("org.kde.plasma.panelspacer");
 
-panel.addWidget("org.materialos.launcher");
-panel.addWidget("org.kde.plasma.panelspacer");
-
-var tasks = panel.addWidget("org.materialos.taskbar");     // apps on Material circles
-tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", [
-    "applications:firefox-esr.desktop",
-    "applications:material-files.desktop",
-    "applications:org.materialos.terminal.desktop",
-    "applications:material-settings.desktop"
-]);
-
-panel.addWidget("org.kde.plasma.panelspacer");
-
-// The tray stays for app icons (chat apps etc.) and notifications; the status icons we already
-// show in the Control Centre pill move into its overflow so they aren't shown twice.
-var tray = panel.addWidget("org.kde.plasma.systemtray");
+// The tray keeps app icons (chat apps etc.) and the notification bell; the status icons it would show twice
+// (they're already in the Quick Settings chip) go to its overflow.
+var tray = top.addWidget("org.kde.plasma.systemtray");
 try {
     var trayContainment = desktopById(tray.readConfig("SystrayContainmentId"));
     if (trayContainment) {
@@ -41,7 +32,34 @@ try {
     print("Material OS layout: couldn't tidy the tray: " + e);
 }
 
-panel.addWidget("org.materialos.controlcentre");
+var cc = top.addWidget("org.materialos.controlcentre");
+cc.currentConfigGroup = ["General"];
+cc.writeConfig("layout", "statusbar");
+
+var dock = new Panel;
+dock.location = "bottom";
+dock.height = 52;
+dock.floating = true;
+dock.hiding = "none";
+dock.lengthMode = "fit";                                  // only as wide as its buttons, in the middle
+// the spacers stay (Settings reads from them where Start sits) but take no room while the dock fits its apps
+function tinySpacer(panel) {
+    var sp = panel.addWidget("org.kde.plasma.panelspacer");
+    sp.currentConfigGroup = ["General"];
+    sp.writeConfig("expanding", false);
+    sp.writeConfig("length", 1);
+}
+tinySpacer(dock);
+dock.addWidget("org.materialos.launcher");                // the Start button, in the middle with the apps
+var tasks = dock.addWidget("org.materialos.taskbar");     // apps on Material circles
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("launchers", [
+    "applications:firefox-esr.desktop",
+    "applications:material-files.desktop",
+    "applications:org.materialos.terminal.desktop",
+    "applications:material-settings.desktop"
+]);
+tinySpacer(dock);
 
 // wallpaper on every desktop of this activity
 var desktopsArray = desktopsForActivity(currentActivity());
@@ -49,5 +67,5 @@ for (var j = 0; j < desktopsArray.length; j++) {
     var d = desktopsArray[j];
     d.wallpaperPlugin = "org.kde.image";
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    d.writeConfig("Image", "file:///usr/share/wallpapers/MaterialOS/");
+    d.writeConfig("Image", "file:///usr/share/wallpapers/MaterialDunes/");
 }

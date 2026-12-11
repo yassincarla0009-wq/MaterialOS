@@ -32,12 +32,15 @@ PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "pyt
 
 # Raise it and every account gets the full Material OS look back once, at its next login (material-look).
 LOOK = 1
+# Raise it and every account is switched to the current Material OS desktop layout once, at its next login
+# (material-shell: top status bar + dock in the middle; pinned apps and desktop widgets stay).
+SHELL = 1
 
 TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", ".fish", "")
 
 
 def executable(rel):
-    return rel.startswith("usr/bin/") or rel.startswith("etc/grub.d/") or rel.endswith(("/magisk-helper", "/grub-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher", "/material-look")) or (
+    return rel.startswith("usr/bin/") or rel.startswith("etc/grub.d/") or rel.endswith(("/magisk-helper", "/grub-helper", "/menu-cleanup", "/wifi-remember", "/material-os/shell-overrides", "/update-notify", "/cursor-links", "/open-launcher", "/material-look", "/material-shell", "/glance-sample")) or (
         rel.startswith("usr/lib/material-") and rel.endswith(("/main.py", "/material-colors.py")))
 
 
@@ -138,6 +141,9 @@ systemctl --global enable material-update-check.timer >/dev/null 2>&1 || true
 # every account: the full Material OS look back once, at the next login
 echo @LOOK@ > "$STATE/look-version"
 chmod 644 "$STATE/look-version"
+# every account: the current desktop layout (status bar + dock) once, at the next login
+echo @SHELL@ > "$STATE/shell-version"
+chmod 644 "$STATE/shell-version"
 
 # last, so a failed update is tried again
 echo "$SERIAL" > "$STATE/update-serial"
@@ -155,7 +161,7 @@ def main():
         raise SystemExit("the file 'version' must contain a whole number (1, 2, 3 …)")
     data, count = payload(int(serial))
     text = (TEMPLATE.replace("@SERIAL@", str(int(serial))).replace("@SHA256@", hashlib.sha256(data).hexdigest())
-            .replace("@PACKAGES@", " ".join(PACKAGES)).replace("@LOOK@", str(LOOK)))
+            .replace("@PACKAGES@", " ".join(PACKAGES)).replace("@LOOK@", str(LOOK)).replace("@SHELL@", str(SHELL)))
     out = os.path.join(ROOT, "update.sh")
     with open(out, "wb") as f:
         f.write(text.encode() + base64.encodebytes(data))

@@ -41,6 +41,39 @@ PlasmoidItem {
 
     Timer { interval: 5000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.now = new Date() }
 
+    // ---- side cards: hottest CPU sensor and disk write rate, one sample every 3 s, the last 2 minutes kept
+    property real cpuTemp: 0                 // °C, 0 = no sensor
+    property var tempHistory: []
+    property var writeHistory: []            // bytes per second
+    property real lastSectors: -1
+    property double lastSampleAt: 0
+    property string osVersion: "Material OS"
+    function keep(list, v) { const l = list.slice(-39); l.push(v); return l }
+    P5Support.DataSource {
+        id: sampler
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source)
+            if (source.indexOf("update-serial") >= 0) {
+                const n = (data.stdout || "").trim()
+                root.osVersion = "Material OS" + (n ? " (update " + n + ")" : "")
+                return
+            }
+            const f = (data.stdout || "").trim().split(/\s+/)
+            const t = parseInt(f[0]) / 1000, sectors = parseFloat(f[1]), at = Date.now()
+            if (t > 0) { root.cpuTemp = t; root.tempHistory = root.keep(root.tempHistory, t) }
+            if (sectors >= 0 && root.lastSectors >= 0 && at > root.lastSampleAt)
+                root.writeHistory = root.keep(root.writeHistory, Math.max(0, (sectors - root.lastSectors) * 512 / ((at - root.lastSampleAt) / 1000)))
+            root.lastSectors = sectors
+            root.lastSampleAt = at
+        }
+    }
+    Timer {
+        interval: 3000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: sampler.connectSource("/usr/lib/material-os/glance-sample # " + Date.now())
+    }
+    Component.onCompleted: sampler.connectSource("cat /var/lib/material-os/update-serial # update-serial")
+
     Loader { source: "status/NetworkStatus.qml"; asynchronous: true }
     Loader { source: "status/VolumeStatus.qml"; asynchronous: true }
     Loader { source: "status/BatteryStatus.qml"; asynchronous: true }

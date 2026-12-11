@@ -352,12 +352,18 @@ if (!bar) { print(JSON.stringify({found: false})); } else {
   var start = L < 0 ? "none" : (L > T ? "right" : (L === T - 1 && L > 0 && t[L - 1] === "org.kde.plasma.panelspacer") ? "apps" : "left");
   var before = t.slice(0, T).filter(function (x) { return x === "org.kde.plasma.panelspacer"; }).length;
   print(JSON.stringify({found: true, start: start, apps: before > 0 ? "center" : "left", location: bar.location, height: bar.height,
-                        floating: bar.floating, hiding: bar.hiding, statusbar: tops.length > 0}));
+                        floating: bar.floating, hiding: bar.hiding, statusbar: tops.length > 0,
+                        length: String(bar.lengthMode || "fill")}));
 }""")
         return out or json.dumps({"found": False})
 
     @Slot(str, str, result=str)
     def panelSet(self, what, value):
+        if what == "pixel":
+            # the whole Pixel desktop at once (top status bar + dock in the middle), like a new account gets;
+            # also mends a desktop whose Material taskbar went missing
+            out = sh(["/usr/lib/material-os/material-shell"], 90)
+            return "" if "is on" in out else (out.strip() or "Couldn't change the desktop.")
         state = json.loads(self.panelState())
         if not state.get("found"):
             return "The Material taskbar wasn't found."
@@ -369,16 +375,40 @@ if (!bar) { print(JSON.stringify({found: false})); } else {
             self._plasma(self.FIND + f"bar.floating = {'true' if value == 'true' else 'false'};")
         elif what == "hiding" and value in ("autohide", "none"):
             self._plasma(self.FIND + f'bar.hiding = "{value}";')
+        elif what == "length" and value in ("fit", "fill"):
+            # a dock only as wide as its apps: the spacers stop taking room (they stay, they mark where Start is)
+            grow = "true" if value == "fill" else "false"
+            self._plasma(self.FIND + f'''bar.lengthMode = "{value}";
+bar.widgets("org.kde.plasma.panelspacer").forEach(function (w) {{ w.currentConfigGroup = ["General"];
+  w.writeConfig("expanding", {grow}); w.writeConfig("length", 1); w.reloadConfig(); }});''')
         elif what == "statusbar":
             if value == "true" and not state.get("statusbar"):
+                # the top bar: time on the left; tray and the Quick Settings chip on the right
                 self._plasma(self.FIND + """
 bar.location = "bottom";
 bar.widgets("org.materialos.controlcentre").forEach(function (w) { w.remove(); });
+bar.widgets("org.kde.plasma.systemtray").forEach(function (w) { w.remove(); });
 var top = new Panel; top.location = "top"; top.height = 32; top.floating = false; top.hiding = "none";
+top.addWidget("org.materialos.statusclock");
+top.addWidget("org.kde.plasma.panelspacer");
+var tray = top.addWidget("org.kde.plasma.systemtray");
+try { var tc = desktopById(tray.readConfig("SystrayContainmentId")); if (tc) { tc.currentConfigGroup = ["General"];
+  tc.writeConfig("hiddenItems", ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume", "org.kde.plasma.battery",
+                                 "org.kde.plasma.bluetooth", "org.kde.plasma.brightness"]); } } catch (e) {}
 var cc = top.addWidget("org.materialos.controlcentre"); cc.currentConfigGroup = ["General"]; cc.writeConfig("layout", "statusbar"); cc.reloadConfig();""")
             elif value == "false" and state.get("statusbar"):
+                # everything back on the one bar at the bottom, edge to edge
                 self._plasma(self.FIND + """
 tops.forEach(function (p) { p.remove(); });
+bar.lengthMode = "fill";
+bar.widgets("org.kde.plasma.panelspacer").forEach(function (w) { w.currentConfigGroup = ["General"];
+  w.writeConfig("expanding", true); w.reloadConfig(); });
+if (bar.widgets("org.kde.plasma.systemtray").length === 0) {
+  var tray = bar.addWidget("org.kde.plasma.systemtray");
+  try { var tc = desktopById(tray.readConfig("SystrayContainmentId")); if (tc) { tc.currentConfigGroup = ["General"];
+    tc.writeConfig("hiddenItems", ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume", "org.kde.plasma.battery",
+                                   "org.kde.plasma.bluetooth", "org.kde.plasma.brightness"]); } } catch (e) {}
+}
 if (bar.widgets("org.materialos.controlcentre").length === 0) bar.addWidget("org.materialos.controlcentre");""")
         elif what in ("start", "apps") and value in ("left", "apps", "right", "center"):
             start = value if what == "start" else state["start"]

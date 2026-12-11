@@ -229,6 +229,7 @@ def main():
     ap.add_argument("--seed")
     ap.add_argument("--mode", choices=["dark", "light"])
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--keep-seed", action="store_true", help="keep a basic color you picked (only the mode changes)")
     ap.add_argument("--if-changed", action="store_true", help="do nothing if the wallpaper's colors didn't change")
     ap.add_argument("--out", default=os.path.expanduser("~/.config/material-os/colors.json"))
     a = ap.parse_args()
@@ -239,6 +240,8 @@ def main():
     except (OSError, ValueError):
         pass
     mode = a.mode or cfg_old.get("mode", "dark")
+    if not a.seed and not a.wallpaper and a.keep_seed and cfg_old.get("source") == "custom" and cfg_old.get("seed"):
+        a.seed = cfg_old["seed"]
     if a.seed:
         seed = tuple(int(a.seed.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
         source = "custom"

@@ -5,4 +5,4 @@ intensity=0.7
 saturation=1.6
 
 [AdaptiveTransparency]
-enabled=false
+enabled=true

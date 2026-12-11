@@ -15,5 +15,7 @@ Tile {
         BluezQt.Manager.bluetoothBlocked = !enable
         BluezQt.Manager.adapters.forEach(adapter => { adapter.powered = enable })
     }
+    hasDetails: true
+    onOpenDetails: root.openSettings("bluetooth")
     onOpenSettings: root.openSettings("bluetooth")
 }

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Switches your account to the Material OS Pixel desktop: a see-through status bar at the top (time, tray,
+# Quick Settings chip) and a small dock in the middle of the bottom with the Start button. Your pinned apps
+# and desktop widgets stay; the wallpaper changes to Dunes only if you still have the original one.
+#   material-shell            now (Settings -> Home screen & taskbar -> Use the Pixel desktop)
+#   material-shell --login    at login: once per account, when an update asks for it
+set -u
+S="$HOME/.config/material-os"
+want="$(cat /var/lib/material-os/shell-version 2>/dev/null)"
+if [ "${1:-}" = --login ]; then
+  [ -n "$want" ] && [ "$want" != "$(cat "$S/shell-version" 2>/dev/null)" ] || exit 0
+fi
+
+# wait for the desktop (at login it is still starting)
+i=0
+until busctl --user status org.kde.plasmashell >/dev/null 2>&1; do
+  i=$((i + 1)); [ "$i" -gt 60 ] && { echo "The desktop isn't running."; exit 1; }
+  sleep 1
+done
+[ "${1:-}" = --login ] && sleep 4
+
+js="$(cat /usr/share/material-os/shell/pixel-desktop.js)" || exit 1
+[ "${1:-}" = --login ] || js="var force = true;
+$js"
+out="$(busctl --user --json=short call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$js" 2>&1)"
+rc=$?
+# new wallpaper: Material You colors from it (Plasma saves its settings a bit later, so name the file),
+# unless you picked a basic color of your own
+dunes="$(ls /usr/share/wallpapers/MaterialDunes/contents/images/* 2>/dev/null | head -n 1)"
+case "$out" in
+  *wallpaper*)
+    grep -q '"source": "custom"' "$S/colors.json" 2>/dev/null ||
+      material-colors --wallpaper "$dunes" --apply >/dev/null 2>&1 ;;
+esac
+mkdir -p "$S"
+if [ "$rc" = 0 ]; then
+  [ -n "$want" ] && printf '%s\n' "$want" > "$S/shell-version"
+  echo "The Pixel desktop is on."
+else
+  echo "Couldn't change the desktop: $out"
+  exit 1
+fi

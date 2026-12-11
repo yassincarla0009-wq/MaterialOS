@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "MaterialDunes",
+    "Name": "Dunes",
+    "License": "GPL-3.0",
+    "Authors": [
+      {
+        "Name": "Material OS project"
+      }
+    ]
+  }
+}
