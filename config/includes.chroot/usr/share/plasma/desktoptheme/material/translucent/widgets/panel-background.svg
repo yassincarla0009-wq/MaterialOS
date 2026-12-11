@@ -5,15 +5,15 @@
   .ColorScheme-Text { color:#E6E0E9; }
   .ColorScheme-Highlight { color:#D0BCFF; }
 </style>
-<path id="topleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M0,16 A16,16 0 0 1 16,0 L16,16 Z"/>
-<path id="topright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M20,0 A16,16 0 0 1 36,16 L20,16 Z"/>
-<path id="bottomleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M0,20 L16,20 L16,36 A16,16 0 0 1 0,20 Z"/>
-<path id="bottomright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M20,20 L36,20 A16,16 0 0 1 20,36 Z"/>
-<rect id="top" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="16" y="0" width="4" height="16"/>
-<rect id="bottom" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="16" y="20" width="4" height="16"/>
-<rect id="left" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="0" y="16" width="16" height="4"/>
-<rect id="right" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="20" y="16" width="16" height="4"/>
-<rect id="center" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="16" y="16" width="4" height="4"/>
+<path id="topleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M0,16 A16,16 0 0 1 16,0 L16,16 Z"/>
+<path id="topright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M20,0 A16,16 0 0 1 36,16 L20,16 Z"/>
+<path id="bottomleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M0,20 L16,20 L16,36 A16,16 0 0 1 0,20 Z"/>
+<path id="bottomright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M20,20 L36,20 A16,16 0 0 1 20,36 Z"/>
+<rect id="top" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="16" y="0" width="4" height="16"/>
+<rect id="bottom" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="16" y="20" width="4" height="16"/>
+<rect id="left" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="0" y="16" width="16" height="4"/>
+<rect id="right" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="20" y="16" width="16" height="4"/>
+<rect id="center" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="16" y="16" width="4" height="4"/>
 <rect id="hint-top-margin" x="56" y="0" width="10" height="3" style="fill:none"/>
 <rect id="hint-bottom-margin" x="68" y="0" width="10" height="3" style="fill:none"/>
 <rect id="hint-left-margin" x="80" y="0" width="3" height="10" style="fill:none"/>
@@ -36,15 +36,15 @@
 <rect id="shadow-hint-bottom-margin" x="48" y="76" width="10" height="2" style="fill:none"/>
 <rect id="shadow-hint-left-margin" x="48" y="76" width="-2" height="10" style="fill:none"/>
 <rect id="shadow-hint-right-margin" x="48" y="76" width="-2" height="10" style="fill:none"/>
-<path id="thick-topleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M0,16 A16,16 0 0 1 16,0 L16,16 Z"/>
-<path id="thick-topright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M20,0 A16,16 0 0 1 36,16 L20,16 Z"/>
-<path id="thick-bottomleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M0,20 L16,20 L16,36 A16,16 0 0 1 0,20 Z"/>
-<path id="thick-bottomright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" d="M20,20 L36,20 A16,16 0 0 1 20,36 Z"/>
-<rect id="thick-top" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="16" y="0" width="4" height="16"/>
-<rect id="thick-bottom" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="16" y="20" width="4" height="16"/>
-<rect id="thick-left" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="0" y="16" width="16" height="4"/>
-<rect id="thick-right" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="20" y="16" width="16" height="4"/>
-<rect id="thick-center" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0" x="16" y="16" width="4" height="4"/>
+<path id="thick-topleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M0,16 A16,16 0 0 1 16,0 L16,16 Z"/>
+<path id="thick-topright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M20,0 A16,16 0 0 1 36,16 L20,16 Z"/>
+<path id="thick-bottomleft" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M0,20 L16,20 L16,36 A16,16 0 0 1 0,20 Z"/>
+<path id="thick-bottomright" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" d="M20,20 L36,20 A16,16 0 0 1 20,36 Z"/>
+<rect id="thick-top" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="16" y="0" width="4" height="16"/>
+<rect id="thick-bottom" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="16" y="20" width="4" height="16"/>
+<rect id="thick-left" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="0" y="16" width="16" height="4"/>
+<rect id="thick-right" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="20" y="16" width="16" height="4"/>
+<rect id="thick-center" class="ColorScheme-Background" style="fill:currentColor;fill-opacity:0.35" x="16" y="16" width="4" height="4"/>
 <rect id="thick-hint-top-margin" x="56" y="0" width="10" height="3" style="fill:none"/>
 <rect id="thick-hint-bottom-margin" x="68" y="0" width="10" height="3" style="fill:none"/>
 <rect id="thick-hint-left-margin" x="80" y="0" width="3" height="10" style="fill:none"/>

@@ -62,15 +62,28 @@ PlasmoidItem {
     toolTipMainText: "Apps"
     toolTipSubText: "Search and open apps"
     preferredRepresentation: compactRepresentation
-    hideOnWindowDeactivate: true
-    activationTogglesExpanded: true
+    fullRepresentation: Item { }        // never shown: the drawer lives in its own centred dialog below
+    activationTogglesExpanded: false
 
-    onExpandedChanged: {
-        if (root.expanded) {
+    // open state of the drawer (not Plasma's "expanded": that would anchor a popup to the Start button)
+    property bool drawerOpen: false
+    property Item centerMark: null
+    onDrawerOpenChanged: {
+        if (root.drawerOpen) {
             root.openCount++
             root.openedAt = Date.now()
+            if (root.centerMark) root.centerMark.moveToMiddle()
         } else {
             root.query = ""
+        }
+        dialog.visible = root.drawerOpen
+    }
+    // Meta, Alt+Space and the search key ask Plasma to expand the launcher's own popup: send that
+    // to the centred drawer instead, and keep Plasma's popup shut
+    onExpandedChanged: {
+        if (root.expanded) {
+            root.expanded = false
+            root.drawerOpen = !root.drawerOpen
         }
     }
 
@@ -78,20 +91,33 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         id: button
         readonly property var m: root.m
-        readonly property color base: root.expanded ? m.primary : m.primaryContainer
-        readonly property color ink: root.expanded ? m.primaryText : m.primaryContainerText
+        Component.onCompleted: root.centerMark = mark
+        // an invisible 1 px item at the middle of the dock (the dock is centred on the screen), so the
+        // drawer, anchored to it, opens in the middle of the screen
+        Item {
+            id: mark
+            width: 1; height: button.height
+            function moveToMiddle() {
+                const win = button.Window.window
+                if (!win) return
+                const here = button.mapToItem(null, 0, 0)
+                x = Math.round(win.width / 2 - here.x)
+            }
+        }
+        readonly property color base: root.drawerOpen ? m.primary : m.primaryContainer
+        readonly property color ink: root.drawerOpen ? m.primaryText : m.primaryContainerText
         Layout.minimumWidth: height
         Layout.preferredWidth: height
         Layout.fillHeight: true
         hoverEnabled: true
-        onClicked: root.expanded = !root.expanded
+        onClicked: root.drawerOpen = !root.drawerOpen
 
         Rectangle {
             id: circle
             anchors.centerIn: parent
             width: Math.max(30, Math.min(parent.height - 10, 42)); height: width
             // circle when closed, rounded square while the drawer is open (M3 Expressive morph)
-            radius: root.expanded ? width * 0.32 : width / 2
+            radius: root.drawerOpen ? width * 0.32 : width / 2
             Behavior on radius { SpringAnimation { spring: 3.2; damping: 0.32; epsilon: 0.25 } }
             color: button.pressed ? button.m.press(button.base, button.ink)
                  : button.containsMouse ? button.m.hover(button.base, button.ink) : button.base
@@ -104,7 +130,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 columns: 3
                 spacing: circle.width * 0.1
-                rotation: root.expanded ? 45 : 0
+                rotation: root.drawerOpen ? 45 : 0
                 Behavior on rotation { SpringAnimation { spring: 3; damping: 0.3; epsilon: 0.2 } }
                 Repeater {
                     model: 9
@@ -118,14 +144,25 @@ PlasmoidItem {
     }
 
     // ---------------------------------------------------------------- app drawer
-    fullRepresentation: Item {
+    // The drawer lives in a dialog of its own, placed in the middle of the screen (like the video).
+    // As a plasmoid popup, Plasma would hang it off the Start button, which sits left of the dock's
+    // middle, so the whole menu leaned to one side.
+    PlasmaCore.Dialog {
+        id: dialog
+        visualParent: root.centerMark
+        location: Plasmoid.location            // the dock's edge: the drawer opens above it
+        hideOnWindowDeactivate: true
+        onVisibleChanged: {
+            if (visible) requestActivate()
+            else root.drawerOpen = false
+        }
+
+        mainItem: Item {
         id: drawer
         readonly property var m: root.m
         readonly property int columns: 6
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 38
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 40
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 28
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 30
+        width: Kirigami.Units.gridUnit * 38
+        height: Kirigami.Units.gridUnit * 29
 
         Connections {
             target: root
@@ -167,7 +204,7 @@ PlasmoidItem {
                         color: drawer.m.textVariant
                     }
                 }
-                Keys.onEscapePressed: root.expanded = false
+                Keys.onEscapePressed: root.drawerOpen = false
                 Keys.onReturnPressed: drawer.launch(0)
                 Keys.onEnterPressed: drawer.launch(0)
                 Keys.onDownPressed: { grid.forceActiveFocus(); grid.currentIndex = 0 }
@@ -195,7 +232,7 @@ PlasmoidItem {
                 QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
                 Keys.onReturnPressed: drawer.launch(currentIndex)
                 Keys.onEnterPressed: drawer.launch(currentIndex)
-                Keys.onEscapePressed: root.expanded = false
+                Keys.onEscapePressed: root.drawerOpen = false
 
                 // crossfade when switching between all apps and search results
                 onModelChanged: { opacity = 0; fadeIn.restart() }
@@ -283,7 +320,8 @@ PlasmoidItem {
             const model = grid.model
             if (!model || i < 0 || i >= grid.count) return
             model.trigger(i, "", null)
-            root.expanded = false
+            root.drawerOpen = false
+        }
         }
     }
 }

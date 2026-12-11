@@ -37,10 +37,10 @@ PlasmoidItem {
             width: parent.width - 4
             height: Math.min(parent.height - 6, 28)
             radius: height / 2
-            // a soft chip, so the time stays readable on a see-through bar over any wallpaper
+            // the bar itself is tinted, so the time sits plain on it (like the video); a chip only on
+            // hover and while the calendar is open
             color: root.expanded ? chip.m.primary
-                 : chip.containsMouse ? chip.m.hover(chip.m.containerHigh, chip.m.text)
-                 : Qt.rgba(chip.m.containerHigh.r, chip.m.containerHigh.g, chip.m.containerHigh.b, 0.78)
+                 : chip.containsMouse ? Qt.rgba(chip.m.text.r, chip.m.text.g, chip.m.text.b, 0.10) : "transparent"
             Behavior on color { ColorAnimation { duration: 150 } }
         }
         RowLayout {

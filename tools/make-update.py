@@ -35,7 +35,8 @@ LOOK = 1
 # Raise it and every account is switched to the current Material OS desktop layout once, at its next login
 # (material-shell: top status bar + dock in the middle; pinned apps and desktop widgets stay).
 # 2: the dock became the always-dark floating pill (windows slide in behind it).
-SHELL = 2
+# 3: the status bar stays see-through even over maximized windows (like the video).
+SHELL = 3
 
 TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", ".fish", "")
 

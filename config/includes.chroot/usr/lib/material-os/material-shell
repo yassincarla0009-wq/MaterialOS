@@ -32,18 +32,28 @@ case "$out" in
     grep -q '"source": "custom"' "$S/colors.json" 2>/dev/null ||
       material-colors --wallpaper "$dunes" --apply >/dev/null 2>&1 ;;
 esac
-# The dock must stay the dark floating pill even while a window is maximized. Plasma's script API
-# doesn't keep the opacity and visibility of a panel, so pin them in the config and restart the desktop
-# once if they were wrong (panelOpacity 1 = always solid, panelVisibility 3 = windows slide in behind it).
+# Both bars stay see-through like the video, even over a maximized window: the taskbar edge to edge
+# along the bottom, the status bar along the top. Plasma's script API doesn't keep a panel's opacity,
+# visibility and floating, so pin them in the config and restart the desktop once if they were wrong
+# (panelOpacity 2 = always translucent, panelVisibility 0 = normal, floating 0, panelLengthMode 0 = fill).
 if [ "$rc" = 0 ]; then
   need=0
   for id in $(qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript \
       'panels().forEach(function (p) { if (p.widgets("org.materialos.taskbar").length) print(p.id + " "); });' 2>/dev/null); do
-    [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity)" = 1 ] &&
-      [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility)" = 3 ] && continue
-    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity 1
-    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility 3
-    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key floating 1
+    [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity)" = 2 ] &&
+      [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility)" = 0 ] &&
+      [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key floating)" = 0 ] && continue
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity 2
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility 0
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key floating 0
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelLengthMode 0
+    need=1
+  done
+  # the status bar: always see-through like the video, even over a maximized window (2 = translucent)
+  for id in $(qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript \
+      'panels().forEach(function (p) { if (p.widgets("org.materialos.statusclock").length) print(p.id + " "); });' 2>/dev/null); do
+    [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity)" = 2 ] && continue
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity 2
     need=1
   done
   if [ "$need" = 1 ]; then

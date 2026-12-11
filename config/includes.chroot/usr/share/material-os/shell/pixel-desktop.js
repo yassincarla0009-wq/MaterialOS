@@ -13,6 +13,17 @@ panels().forEach(function (p) {
 });
 
 if (already && !(typeof force !== "undefined" && force)) {
+    // already the Pixel desktop: bring an older taskbar (updates 13-14: a dock only as wide as its apps)
+    // to the full-width bar, with its spacers growing again so Start and the apps stay in the middle
+    panels().forEach(function (p) {
+        if (p.widgets("org.materialos.taskbar").length === 0) return;
+        p.lengthMode = "fill";
+        p.widgets("org.kde.plasma.panelspacer").forEach(function (w) {
+            w.currentConfigGroup = ["General"];
+            w.writeConfig("expanding", true);
+            w.reloadConfig();
+        });
+    });
     print("already");
 } else {
     // remember the pinned apps, then take away the old Material bars
@@ -70,24 +81,23 @@ if (already && !(typeof force !== "undefined" && force)) {
 
     var dock = new Panel;
     dock.location = "bottom";
-    dock.height = 52;
-    dock.floating = true;
-    dock.hiding = "windowsgobelow";               // a maximized window slides in behind the dock
-    dock.opacity = "opaque";                      // always the dark pill, never see-through
-    dock.lengthMode = "fit";
-    // the spacers stay (Settings reads from them where Start sits) but take no room while the dock fits its apps
-    function tinySpacer(panel) {
+    dock.height = 56;
+    dock.floating = false;                        // edge to edge, like the video
+    dock.hiding = "none";
+    dock.opacity = "translucent";                 // see-through like the status bar (material-shell pins it)
+    dock.lengthMode = "fill";
+    // a spacer each side keeps Start and the apps in the middle of the full-width bar
+    function centringSpacer(panel) {
         var sp = panel.addWidget("org.kde.plasma.panelspacer");
         sp.currentConfigGroup = ["General"];
-        sp.writeConfig("expanding", false);
-        sp.writeConfig("length", 1);
+        sp.writeConfig("expanding", true);
     }
-    tinySpacer(dock);
+    centringSpacer(dock);
     dock.addWidget("org.materialos.launcher");
     var tasks = dock.addWidget("org.materialos.taskbar");
     tasks.currentConfigGroup = ["General"];
     tasks.writeConfig("launchers", launchers);
-    tinySpacer(dock);
+    centringSpacer(dock);
 
     var wall = "";
     desktops().forEach(function (d) {

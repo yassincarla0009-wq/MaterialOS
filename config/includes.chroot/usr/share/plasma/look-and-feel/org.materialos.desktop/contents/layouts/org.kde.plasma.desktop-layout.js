@@ -38,19 +38,18 @@ cc.writeConfig("layout", "statusbar");
 
 var dock = new Panel;
 dock.location = "bottom";
-dock.height = 52;
-dock.floating = true;
-dock.hiding = "windowsgobelow";               // a maximized window slides in behind the dock
-dock.opacity = "opaque";                      // always the dark pill, never see-through
-dock.lengthMode = "fit";                                  // only as wide as its buttons, in the middle
-// the spacers stay (Settings reads from them where Start sits) but take no room while the dock fits its apps
-function tinySpacer(panel) {
+dock.height = 56;
+dock.floating = false;                        // edge to edge, like the video
+dock.hiding = "none";
+dock.opacity = "translucent";                 // see-through like the status bar (material-shell pins it)
+dock.lengthMode = "fill";
+// a spacer each side keeps Start and the apps in the middle of the full-width bar
+function centringSpacer(panel) {
     var sp = panel.addWidget("org.kde.plasma.panelspacer");
     sp.currentConfigGroup = ["General"];
-    sp.writeConfig("expanding", false);
-    sp.writeConfig("length", 1);
+    sp.writeConfig("expanding", true);
 }
-tinySpacer(dock);
+centringSpacer(dock);
 dock.addWidget("org.materialos.launcher");                // the Start button, in the middle with the apps
 var tasks = dock.addWidget("org.materialos.taskbar");     // apps on Material circles
 tasks.currentConfigGroup = ["General"];
@@ -60,7 +59,7 @@ tasks.writeConfig("launchers", [
     "applications:org.materialos.terminal.desktop",
     "applications:material-settings.desktop"
 ]);
-tinySpacer(dock);
+centringSpacer(dock);
 
 // wallpaper on every desktop of this activity
 var desktopsArray = desktopsForActivity(currentActivity());

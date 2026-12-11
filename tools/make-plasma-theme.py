@@ -246,10 +246,11 @@ saturation=1.6
 enabled=true
 """
 
-# Pixel desktop: over the wallpaper the bars are see-through (Plasma uses widgets/ or translucent/ then); only
-# while a window covers the screen do they turn solid (solid/). Same size, so nothing moves when they switch.
-SEE_THROUGH = {"widgets/panel-background.svg": svg(frame(16, 3, opacity=0, shadow=0, shadow_alpha=0)
-                                                   + frame(16, 3, opacity=0, prefix="thick-"))}
+# Pixel desktop: the status bar is a light tint, so the wallpaper shows through like in the video
+# (Plasma uses widgets/ or translucent/ for it). material-shell pins the status bar to "translucent", so it
+# stays see-through even over a maximized window, and the dock to "opaque" (solid/: the dark pill).
+SEE_THROUGH = {"widgets/panel-background.svg": svg(frame(16, 3, opacity=0.35, shadow=0, shadow_alpha=0)
+                                                   + frame(16, 3, opacity=0.35, prefix="thick-"))}
 
 for rel, text in FILES.items():
     # same graphics for the normal, translucent (blur) and opaque (no compositing) lookups
