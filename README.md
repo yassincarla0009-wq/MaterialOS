@@ -1,5 +1,11 @@
 # Material OS
 
+> [!CAUTION]
+> **DISCONTINUED OS. UPDATING MAY BREAK THE SYSTEM AND EFI.**
+>
+> Material OS is no longer maintained. There will be no more updates or fixes. Don't install it on a computer
+> you care about, and if you already run it, back up your files and think twice before installing updates.
+
 A fast, bloat-free Linux desktop where **everything is Material You 3** — from the boot menu to the login
 screen to the apps — that also runs **Android apps natively** and installs **.deb, Flatpak and .apk** packages.
 
