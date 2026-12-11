@@ -72,7 +72,8 @@ if (already && !(typeof force !== "undefined" && force)) {
     dock.location = "bottom";
     dock.height = 52;
     dock.floating = true;
-    dock.hiding = "none";
+    dock.hiding = "windowsgobelow";               // a maximized window slides in behind the dock
+    dock.opacity = "opaque";                      // always the dark pill, never see-through
     dock.lengthMode = "fit";
     // the spacers stay (Settings reads from them where Start sits) but take no room while the dock fits its apps
     function tinySpacer(panel) {

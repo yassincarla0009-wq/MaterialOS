@@ -32,6 +32,29 @@ case "$out" in
     grep -q '"source": "custom"' "$S/colors.json" 2>/dev/null ||
       material-colors --wallpaper "$dunes" --apply >/dev/null 2>&1 ;;
 esac
+# The dock must stay the dark floating pill even while a window is maximized. Plasma's script API
+# doesn't keep the opacity and visibility of a panel, so pin them in the config and restart the desktop
+# once if they were wrong (panelOpacity 1 = always solid, panelVisibility 3 = windows slide in behind it).
+if [ "$rc" = 0 ]; then
+  need=0
+  for id in $(qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript \
+      'panels().forEach(function (p) { if (p.widgets("org.materialos.taskbar").length) print(p.id + " "); });' 2>/dev/null); do
+    [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity)" = 1 ] &&
+      [ "$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility)" = 3 ] && continue
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity 1
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelVisibility 3
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key floating 1
+    need=1
+  done
+  if [ "$need" = 1 ]; then
+    systemctl --user restart plasma-plasmashell.service 2>/dev/null || true
+    i=0
+    until busctl --user status org.kde.plasmashell >/dev/null 2>&1; do
+      i=$((i + 1)); [ "$i" -gt 30 ] && break; sleep 1
+    done
+  fi
+fi
+
 mkdir -p "$S"
 if [ "$rc" = 0 ]; then
   [ -n "$want" ] && printf '%s\n' "$want" > "$S/shell-version"

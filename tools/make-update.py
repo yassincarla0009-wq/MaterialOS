@@ -34,7 +34,8 @@ PACKAGES = ["wpasupplicant", "iw", "rfkill", "exfatprogs", "eject", "fish", "pyt
 LOOK = 1
 # Raise it and every account is switched to the current Material OS desktop layout once, at its next login
 # (material-shell: top status bar + dock in the middle; pinned apps and desktop widgets stay).
-SHELL = 1
+# 2: the dock became the always-dark floating pill (windows slide in behind it).
+SHELL = 2
 
 TEXT = (".qml", ".js", ".py", ".json", ".xml", ".desktop", ".policy", ".svg", ".conf", ".colors", ".list", ".fish", "")
 
